@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>Samaia</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Samaia.Core\Samaia.Core.csproj" />
+    <ProjectReference Include="..\Samaia.Audio\Samaia.Audio.csproj" />
+    <ProjectReference Include="..\Samaia.Infrastructure\Samaia.Infrastructure.csproj" />
+    <ProjectReference Include="..\Samaia.Platform.Windows\Samaia.Platform.Windows.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="H.NotifyIcon.Wpf" />
+    <PackageReference Include="Serilog" />
+    <PackageReference Include="Serilog.Sinks.File" />
+    <PackageReference Include="Serilog.Sinks.Async" />
+  </ItemGroup>
+  <!-- LGPL-2.1 libraries stay as separate, user-replaceable DLLs next to Samaia.exe (license compliance). -->
+  <Target Name="KeepLgplOutsideSingleFile" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Update="@(ResolvedFileToPublish)" Condition="'%(Filename)' == 'TagLibSharp' Or '%(Filename)' == 'SoundTouch.Net'" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
+</Project>

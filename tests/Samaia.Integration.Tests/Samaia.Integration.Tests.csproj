@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Samaia.Audio\Samaia.Audio.csproj" />
+    <ProjectReference Include="..\..\src\Samaia.Infrastructure\Samaia.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Samaia.Platform.Windows\Samaia.Platform.Windows.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\fixtures\**\*" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Desktop windows and audio devices are shared machine state: integration tests run sequentially. -->
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

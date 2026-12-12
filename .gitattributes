@@ -1,0 +1,15 @@
+* text=auto
+*.cs text eol=crlf
+*.xaml text eol=crlf
+*.csproj text eol=crlf
+*.props text eol=crlf
+*.mp3 binary
+*.wav binary
+*.flac binary
+*.ogg binary
+*.opus binary
+*.m4a binary
+*.wma binary
+*.ico binary
+*.png binary
+*.ttf binary
