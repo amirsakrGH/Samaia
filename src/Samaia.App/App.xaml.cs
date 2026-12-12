@@ -3,7 +3,10 @@ using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Samaia.App.ViewModels;
+using Samaia.App.Localization;
 using Samaia.Audio.Decoders;
+using Samaia.Audio.DSP;
+using Samaia.Audio.Export;
 using Samaia.Audio.Playback;
 using Samaia.Core.Audio;
 using Samaia.Core.Ipc;
@@ -32,6 +35,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
         ConfigureLogging();
+        Loc.Apply(Samaia.Core.Models.AppLanguage.Arabic); // replaced by the saved language once settings load
 
         var files = e.Args.Select(a => PathValidator.TryNormalizeAudioFile(ResolveArg(a), out var full) ? full : null).OfType<string>().ToList();
 
@@ -58,14 +62,26 @@ public partial class App : Application
         catch (Exception ex)
         {
             Log.Fatal(ex, "Startup failed");
-            MessageBox.Show("تعذّر فتح قاعدة بيانات سَمايا.\n" + ex.Message, "سَمايا", MessageBoxButton.OK, MessageBoxImage.Error,
-                MessageBoxResult.OK, MessageBoxOptions.RtlReading);
+            MessageBox.Show(Loc.Get("Err.StartupDb") + "\n" + ex.Message, Loc.Get("AppName"), MessageBoxButton.OK, MessageBoxImage.Error,
+                MessageBoxResult.OK, Loc.Language == Samaia.Core.Models.AppLanguage.Arabic ? MessageBoxOptions.RtlReading : MessageBoxOptions.None);
             Shutdown(1);
             return;
         }
 
-        _vm = _services.GetRequiredService<MainViewModel>();
-        var window = new MainWindow(_vm);
+        MainWindow window;
+        try
+        {
+            _vm = _services.GetRequiredService<MainViewModel>();
+            window = new MainWindow(_vm);
+        }
+        catch (Exception ex)
+        {
+            // Without a window the process would linger invisibly: report and exit.
+            Log.Fatal(ex, "Main window could not be created");
+            MessageBox.Show(Loc.Get("Err.Unexpected") + "\n" + ex.Message, Loc.Get("AppName"), MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+            return;
+        }
         MainWindow = window;
         window.Closing += OnMainWindowClosing;
         window.Show();
@@ -109,11 +125,18 @@ public partial class App : Application
         s.AddSingleton<ILibraryRepository, SqliteLibraryRepository>();
         s.AddSingleton<IPlaybackRepository, SqlitePlaybackRepository>();
         s.AddSingleton<ISettingsRepository, SqliteSettingsRepository>();
+        s.AddSingleton<IHistoryRepository, SqliteHistoryRepository>();
+        s.AddSingleton<IBookmarkRepository, SqliteBookmarkRepository>();
+        s.AddSingleton<IPlaylistRepository, SqlitePlaylistRepository>();
+        s.AddSingleton<ILoudnessRepository, SqliteLoudnessRepository>();
         s.AddSingleton<IMetadataReader, TagLibMetadataReader>();
         s.AddSingleton<ILibraryScanner, LibraryScanner>();
         s.AddSingleton<IAudioDecoderFactory, AudioDecoderFactory>();
+        s.AddSingleton<IAudioClipExporter, AudioClipExporter>();
+        s.AddSingleton(sp => new LoudnessNormalizer(sp.GetRequiredService<IAudioDecoderFactory>(), sp.GetRequiredService<ILoudnessRepository>(), FileFingerprint.Compute));
         s.AddSingleton<Samaia.Audio.Abstractions.IAudioOutputFactory, WasapiAudioOutputFactory>();
-        s.AddSingleton<IAudioPlaybackService, PlaybackEngine>();
+        s.AddSingleton<IAudioPlaybackService>(sp => new PlaybackEngine(sp.GetRequiredService<IAudioDecoderFactory>(),
+            sp.GetRequiredService<Samaia.Audio.Abstractions.IAudioOutputFactory>(), gains: sp.GetRequiredService<LoudnessNormalizer>()));
         s.AddSingleton<IAudioDeviceService, WasapiDeviceService>();
         s.AddSingleton(sp =>
         {
@@ -123,6 +146,11 @@ public partial class App : Application
                 FileFingerprint.Compute, a => dispatcher.BeginInvoke(a),
                 () => (vm ??= sp.GetRequiredService<MainViewModel>()).Settings);
         });
+        s.AddSingleton(sp => new MainServices(
+            sp.GetRequiredService<IAudioPlaybackService>(), sp.GetRequiredService<IAudioDeviceService>(), sp.GetRequiredService<ILibraryRepository>(),
+            sp.GetRequiredService<ILibraryScanner>(), sp.GetRequiredService<ISettingsRepository>(), sp.GetRequiredService<IHistoryRepository>(),
+            sp.GetRequiredService<IBookmarkRepository>(), sp.GetRequiredService<IPlaylistRepository>(), sp.GetRequiredService<IMetadataReader>(),
+            sp.GetRequiredService<IAudioClipExporter>(), sp.GetRequiredService<LoudnessNormalizer>(), sp.GetRequiredService<PlayerController>()));
         s.AddSingleton<MainViewModel>();
         return s.BuildServiceProvider();
     }
@@ -144,8 +172,8 @@ public partial class App : Application
     static void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         Log.Error(e.Exception, "Unhandled UI exception");
-        MessageBox.Show("حدث خطأ غير متوقع وسُجِّل في ملف السجل.\n" + e.Exception.Message, "سَمايا",
-            MessageBoxButton.OK, MessageBoxImage.Warning, MessageBoxResult.OK, MessageBoxOptions.RtlReading);
+        MessageBox.Show(Loc.Get("Err.Unexpected") + "\n" + e.Exception.Message, Loc.Get("AppName"),
+            MessageBoxButton.OK, MessageBoxImage.Warning, MessageBoxResult.OK, Loc.Language == Samaia.Core.Models.AppLanguage.Arabic ? MessageBoxOptions.RtlReading : MessageBoxOptions.None);
         e.Handled = true;
     }
 

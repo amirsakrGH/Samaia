@@ -68,6 +68,17 @@ public sealed class PlayerController : IDisposable
         return paths.Count == 0 ? Task.CompletedTask : PlayAtAsync(startIndex);
     }
 
+    /// <summary>Plays a file from a given position (bookmarks, history): reuses its queue entry or appends it.</summary>
+    public Task PlayFileAtAsync(string path, TimeSpan position)
+    {
+        int index = -1;
+        for (int i = 0; i < Queue.Items.Count && index < 0; i++)
+            if (string.Equals(Queue.Items[i], path, StringComparison.OrdinalIgnoreCase)) index = i;
+        if (string.Equals(CurrentPath, path, StringComparison.OrdinalIgnoreCase)) { _engine.Seek(position); return Task.CompletedTask; }
+        if (index < 0) { Queue.Add([path]); index = Queue.Items.Count - 1; }
+        return LoadAsync(Queue.PlayAt(index), autoPlay: true, explicitStart: position);
+    }
+
     public Task PlayAtAsync(int index) => LoadAsync(Queue.PlayAt(index), autoPlay: true, explicitStart: null);
 
     public void PlayPause()
@@ -146,9 +157,18 @@ public sealed class PlayerController : IDisposable
         ArmNext();
     }
 
+    bool _stopAfterCurrent;
+
+    /// <summary>Sleep timer "end of track": no next track is armed, so playback ends after the current one.</summary>
+    public bool StopAfterCurrent
+    {
+        get => _stopAfterCurrent;
+        set { _stopAfterCurrent = value; ArmNext(); }
+    }
+
     void ArmNext()
     {
-        string? next = Queue.TryPeekNext(out var p) ? p : null;
+        string? next = !_stopAfterCurrent && Queue.TryPeekNext(out var p) ? p : null;
         if (next == _expectedNext) return;
         _expectedNext = next;
         _engine.SetNext(next);
@@ -179,6 +199,7 @@ public sealed class PlayerController : IDisposable
                 if (!Queue.TryNext(userInitiated: false, out var item) || !string.Equals(item, e.Path, StringComparison.OrdinalIgnoreCase))
                     SyncCursorTo(e.Path);
             }
+            else if (_stopAfterCurrent) _stopAfterCurrent = false; // ended as requested; normal behaviour afterwards
             else if (_nextFailed && _skippedInARow < Queue.Items.Count)
             {
                 // Gapless open of the next file failed: skip it and continue with the one after (with a gap).

@@ -147,6 +147,26 @@ public sealed class SqliteLibraryRepository(SamaiaDatabase db) : ILibraryReposit
         return cmd.ExecuteNonQuery();
     }, ct);
 
+    public Task<IReadOnlyList<Track>> SearchAsync(string query, int limit = 500, CancellationToken ct = default)
+    {
+        if (Samaia.Core.Library.SearchText.ToFtsQuery(query) is not { } match) return GetTracksAsync(ct);
+        return Run<IReadOnlyList<Track>>(c =>
+        {
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = $"""
+                SELECT {string.Join(", ", TrackColumns.Split(", ").Select(x => "t." + x))}
+                FROM tracks_fts f JOIN tracks t ON t.id = f.rowid
+                WHERE tracks_fts MATCH $q ORDER BY bm25(tracks_fts) LIMIT $n
+                """;
+            cmd.Parameters.AddWithValue("$q", match);
+            cmd.Parameters.AddWithValue("$n", limit);
+            using var r = cmd.ExecuteReader();
+            var list = new List<Track>();
+            while (r.Read()) list.Add(ReadTrack(r));
+            return list;
+        }, ct);
+    }
+
     static Track ReadTrack(SqliteDataReader r) => new()
     {
         Id = r.GetInt64(0),

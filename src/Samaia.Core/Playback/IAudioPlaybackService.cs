@@ -1,8 +1,12 @@
+using Samaia.Core.Audio;
 using Samaia.Core.Errors;
 
 namespace Samaia.Core.Playback;
 
 public enum PlaybackStatus { Stopped, Loading, Playing, Paused }
+
+/// <summary>An active A–B loop on the audible track.</summary>
+public sealed record LoopRange(TimeSpan A, TimeSpan B);
 
 public sealed class PlaybackErrorEventArgs(string? path, SamaiaErrorKind kind, string message) : EventArgs
 {
@@ -38,6 +42,20 @@ public interface IAudioPlaybackService : IDisposable
 
     /// <summary>Output device id, or null to follow the Windows default device.</summary>
     string? OutputDeviceId { get; set; }
+
+    /// <summary>Pitch-preserving speed, 0.5–2.5. Changing it re-buffers from the current position.</summary>
+    double Tempo { get; set; }
+    /// <summary>0 = gapless transitions; 1–6 s = equal-power crossfade into the SetNext track (takes precedence over gapless).</summary>
+    double CrossfadeSeconds { get; set; }
+    bool NormalizationEnabled { get; set; }
+    EqualizerSettings Equalizer { get; set; }
+    /// <summary>Re-reads the normalization gain for a file whose loudness was just measured.</summary>
+    void RefreshTrackGain(string path);
+
+    LoopRange? Loop { get; }
+    /// <summary>Repeats [a, b) of the audible track with sample-accurate boundaries. Ignored if shorter than 100 ms or not seekable.</summary>
+    void SetLoop(TimeSpan a, TimeSpan b);
+    void ClearLoop();
 
     void Load(string path, TimeSpan startAt, bool autoPlay);
     /// <summary>The track to continue with gaplessly when the current one ends naturally; null = stop at end.</summary>

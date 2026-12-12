@@ -13,4 +13,8 @@ public interface IAudioClipExporter
     /// </summary>
     Task ExportAsync(string sourcePath, AbLoop loop, string outputPath, ClipFormat format,
         IProgress<double>? progress, CancellationToken cancellationToken);
+
+    /// <summary>Same as <see cref="ExportAsync"/>, with the segment given in time (converted at the source's own sample rate).</summary>
+    Task ExportAsync(string sourcePath, TimeSpan a, TimeSpan b, string outputPath, ClipFormat format,
+        IProgress<double>? progress, CancellationToken cancellationToken);
 }

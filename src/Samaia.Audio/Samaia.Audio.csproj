@@ -12,4 +12,7 @@
     <PackageReference Include="Concentus" />
     <PackageReference Include="SoundTouch.Net" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Samaia.Audio.Tests" />
+  </ItemGroup>
 </Project>

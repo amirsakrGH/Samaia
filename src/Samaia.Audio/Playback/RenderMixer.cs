@@ -1,4 +1,5 @@
 using Samaia.Audio.Abstractions;
+using Samaia.Audio.DSP;
 
 namespace Samaia.Audio.Playback;
 
@@ -20,6 +21,7 @@ internal sealed class RenderMixer(SampleRing ring, int sampleRate, int channels,
     volatile bool _expectData;
 
     public float TargetGain { set => _targetGain = value; }
+    public OutputDsp Dsp { get; } = new(sampleRate, channels);
     public bool Paused { get => _paused; set => _paused = value; }
     /// <summary>When true, an empty ring while playing counts as an underrun (false at end of stream).</summary>
     public bool ExpectData { set => _expectData = value; }
@@ -35,6 +37,7 @@ internal sealed class RenderMixer(SampleRing ring, int sampleRate, int channels,
     {
         ring.DiscardAll();
         _fade = 0f;
+        Dsp.Reset();
         Volatile.Write(ref _flushAck, Volatile.Read(ref _flushRequest));
     }
 
@@ -75,7 +78,9 @@ internal sealed class RenderMixer(SampleRing ring, int sampleRate, int channels,
             _fade = fadeOut ? MathF.Max(0f, _fade - _step) : MathF.Min(1f, _fade + _step);
             _gain += (_targetGain - _gain) * 0.002f;
             float g = _fade * _gain;
+            Dsp.ProcessEq(frame);
             for (int c = 0; c < channels; c++) frame[c] *= g;
+            Dsp.ProcessLimiter(frame);
             i += channels;
         }
         wakeWorker();

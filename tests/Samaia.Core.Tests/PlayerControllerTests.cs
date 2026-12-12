@@ -19,6 +19,14 @@ public class PlayerControllerTests
         public bool IsMuted { get; set; }
         public string? OutputDeviceId { get; set; }
         public string? Next { get; private set; }
+        public double Tempo { get; set; } = 1;
+        public double CrossfadeSeconds { get; set; }
+        public bool NormalizationEnabled { get; set; }
+        public Samaia.Core.Audio.EqualizerSettings Equalizer { get; set; } = Samaia.Core.Audio.EqualizerSettings.Flat;
+        public void RefreshTrackGain(string path) { }
+        public LoopRange? Loop { get; private set; }
+        public void SetLoop(TimeSpan a, TimeSpan b) => Loop = new LoopRange(a, b);
+        public void ClearLoop() => Loop = null;
 
         public void Load(string path, TimeSpan startAt, bool autoPlay) { Calls.Add($"load {path} {startAt.TotalSeconds} {autoPlay}"); Status = autoPlay ? PlaybackStatus.Playing : PlaybackStatus.Paused; }
         public void SetNext(string? path) => Next = path;
@@ -192,6 +200,20 @@ public class PlayerControllerTests
         Assert.Equal(["a", "b"], restored.Queue.Items);
         Assert.Equal(1, restored.Queue.CurrentIndex);
         Assert.Equal("load b 42 False", _engine.Calls[^1]);
+    }
+
+    [Fact]
+    public async Task Stop_after_current_disarms_next_and_resets_at_end()
+    {
+        using var c = Create();
+        await c.OpenAsync(["a", "b"], playNow: true);
+        _engine.Hear("a", 60);
+        Assert.Equal("b", _engine.Next);
+        c.StopAfterCurrent = true;
+        Assert.Null(_engine.Next);
+        _engine.Hear(null, 0);
+        Assert.False(c.StopAfterCurrent);
+        Assert.Equal(0, c.Queue.CurrentIndex);
     }
 
     static async Task WaitUntil(Func<bool> condition)

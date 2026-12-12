@@ -39,6 +39,7 @@ public sealed class SamaiaDatabase
     {
         var c = new SqliteConnection(_connectionString);
         c.Open();
+        c.CreateFunction("samaia_norm", (string? text) => Samaia.Core.Library.SearchText.Normalize(text), isDeterministic: true);
         Exec(c, "PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA synchronous=NORMAL;");
         return c;
     }

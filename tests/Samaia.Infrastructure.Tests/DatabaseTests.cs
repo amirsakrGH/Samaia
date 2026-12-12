@@ -35,7 +35,7 @@ public sealed class DatabaseTests : IDisposable
     public void Creates_schema_with_wal_and_current_version()
     {
         var db = Create();
-        Assert.Equal(1, db.SchemaVersion);
+        Assert.Equal(2, db.SchemaVersion);
         using var c = db.Open();
         using var cmd = c.CreateCommand();
         cmd.CommandText = "PRAGMA journal_mode;";
@@ -117,15 +117,22 @@ public sealed class DatabaseTests : IDisposable
         Assert.Equal(TimeSpan.FromSeconds(42), pos);
     }
 
+    // Record equality compares the EQ array by reference, so compare it separately.
+    static void AssertSettings(AppSettings expected, AppSettings actual)
+    {
+        Assert.Equal(expected.EqualizerGainsDb, actual.EqualizerGainsDb);
+        Assert.Equal(expected, actual with { EqualizerGainsDb = expected.EqualizerGainsDb });
+    }
+
     [Fact]
     public async Task Settings_round_trip_and_defaults_on_bad_json()
     {
         var db = Create();
         var repo = new SqliteSettingsRepository(db);
-        Assert.Equal(new AppSettings(), await repo.LoadAsync(Ct));
-        var s = new AppSettings { Language = AppLanguage.English, Volume = 0.3, OutputDeviceId = "{dev}" };
+        AssertSettings(new AppSettings(), await repo.LoadAsync(Ct));
+        var s = new AppSettings { Language = AppLanguage.English, Volume = 0.3, OutputDeviceId = "{dev}", EqualizerGainsDb = [6, 5, 4, 2, 0, 0, 0, 0, 0, -3] };
         await repo.SaveAsync(s, Ct);
-        Assert.Equal(s, await repo.LoadAsync(Ct));
+        AssertSettings(s, await repo.LoadAsync(Ct));
 
         using (var c = db.Open())
         using (var cmd = c.CreateCommand())
@@ -133,7 +140,7 @@ public sealed class DatabaseTests : IDisposable
             cmd.CommandText = "UPDATE settings SET value = '{not json' WHERE key = 'app'";
             cmd.ExecuteNonQuery();
         }
-        Assert.Equal(new AppSettings(), await repo.LoadAsync(Ct));
+        AssertSettings(new AppSettings(), await repo.LoadAsync(Ct));
 
         using (var c = db.Open())
         using (var cmd = c.CreateCommand())
@@ -141,7 +148,7 @@ public sealed class DatabaseTests : IDisposable
             cmd.CommandText = """UPDATE settings SET value = '{"Volume":0.5,"FutureSetting":true}' WHERE key = 'app'""";
             cmd.ExecuteNonQuery();
         }
-        Assert.Equal(new AppSettings { Volume = 0.5 }, await repo.LoadAsync(Ct));
+        AssertSettings(new AppSettings { Volume = 0.5 }, await repo.LoadAsync(Ct));
     }
 
     [Fact]
@@ -152,7 +159,7 @@ public sealed class DatabaseTests : IDisposable
         var db = Create();
         Assert.NotNull(db.QuarantinedPath);
         Assert.True(File.Exists(db.QuarantinedPath));
-        Assert.Equal(1, db.SchemaVersion);
+        Assert.Equal(2, db.SchemaVersion);
     }
 
     [Fact]

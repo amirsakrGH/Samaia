@@ -25,6 +25,17 @@ public sealed class AudioClipExporter(IAudioDecoderFactory decoders) : IAudioCli
         return Task.Run(() => Export(sourcePath, loop, outputPath, format, progress, cancellationToken), cancellationToken);
     }
 
+    public Task ExportAsync(string sourcePath, TimeSpan a, TimeSpan b, string outputPath, ClipFormat format,
+        IProgress<double>? progress, CancellationToken cancellationToken) => Task.Run(() =>
+    {
+        int rate;
+        long? length;
+        using (var d = decoders.Open(sourcePath)) { rate = d.SampleRate; length = d.LengthFrames; }
+        var loop = AbLoop.Create((long)Math.Round(a.TotalSeconds * rate), (long)Math.Round(b.TotalSeconds * rate), length, rate)
+            ?? throw new SamaiaException(SamaiaErrorKind.UnsupportedFeature, "The A–B segment is shorter than 100 ms.");
+        return ExportAsync(sourcePath, loop, outputPath, format, progress, cancellationToken);
+    }, cancellationToken);
+
     void Export(string sourcePath, AbLoop loop, string outputPath, ClipFormat format, IProgress<double>? progress, CancellationToken ct)
     {
         string dir = Path.GetDirectoryName(Path.GetFullPath(outputPath))!;
