@@ -167,4 +167,20 @@
     <sys:String x:Key="S.Msg.RenderSoftware">Software rendering</sys:String>
     <sys:String x:Key="S.Msg.BackdropNative">Native Windows backdrop</sys:String>
     <sys:String x:Key="S.Msg.BackdropFallback">App-rendered glass</sys:String>
+    <sys:String x:Key="S.TrayShow">Show Samaia</sys:String>
+    <sys:String x:Key="S.TrayHide">Hide</sys:String>
+    <sys:String x:Key="S.Pause">Pause</sys:String>
+    <sys:String x:Key="S.Exit">Exit</sys:String>
+    <sys:String x:Key="S.MinimizeToTray">Minimize to the notification area</sys:String>
+    <sys:String x:Key="S.WindowsIntegration">Windows integration</sys:String>
+    <sys:String x:Key="S.RegisterFileTypes">Add Samaia to “Open with”</sys:String>
+    <sys:String x:Key="S.UnregisterFileTypes">Remove registration</sys:String>
+    <sys:String x:Key="S.OpenDefaultApps">Choose default player…</sys:String>
+    <sys:String x:Key="S.FileTypesOn">Samaia is registered as an available audio player.</sys:String>
+    <sys:String x:Key="S.FileTypesOff">Samaia is not registered with Windows yet.</sys:String>
+    <sys:String x:Key="S.DefaultAppsHint">Windows does not let apps change the default player themselves; choose Samaia in Settings.</sys:String>
+    <sys:String x:Key="S.FileTypeName">Audio file</sys:String>
+    <sys:String x:Key="S.AppDescription">Offline audio player</sys:String>
+    <sys:String x:Key="S.Msg.FileTypesFailed">Could not register file types. Details are in the log.</sys:String>
+    <sys:String x:Key="S.Msg.DefaultAppsFailed">Could not open Default Apps settings.</sys:String>
 </ResourceDictionary>

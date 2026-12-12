@@ -46,6 +46,7 @@ public sealed partial class MainViewModel
     [ObservableProperty] bool _wheelAdjustsVolume = true;
     [ObservableProperty] int _pillCollapseDelayMs = 600;
     [ObservableProperty] bool _lyricsOverlayEnabled;
+    [ObservableProperty] bool _minimizeToTray;
     [ObservableProperty] PlayerMode _mode = PlayerMode.Full;
     [ObservableProperty] bool _isGhost;
     [ObservableProperty] bool _isQueueOpen;
@@ -78,6 +79,7 @@ public sealed partial class MainViewModel
         WheelAdjustsVolume = _settings.WheelAdjustsVolume;
         PillCollapseDelayMs = _settings.PillCollapseDelayMs;
         LyricsOverlayEnabled = _settings.LyricsOverlayEnabled;
+        MinimizeToTray = _settings.MinimizeToTray;
         HotkeyRows.Clear();
         var defaults = AppSettings.DefaultHotkeys();
         foreach (var action in Enum.GetValues<HotkeyAction>())
@@ -117,6 +119,7 @@ public sealed partial class MainViewModel
     partial void OnWheelAdjustsVolumeChanged(bool value) { if (!_syncing) UpdateSettings(s => s with { WheelAdjustsVolume = value }); }
     partial void OnPillCollapseDelayMsChanged(int value) { if (!_syncing) UpdateSettings(s => s with { PillCollapseDelayMs = Math.Clamp(value, 0, 5000) }); }
     partial void OnLyricsOverlayEnabledChanged(bool value) { if (!_syncing) UpdateSettings(s => s with { LyricsOverlayEnabled = value }); }
+    partial void OnMinimizeToTrayChanged(bool value) { if (!_syncing) UpdateSettings(s => s with { MinimizeToTray = value }); }
 
     // ---- floating modes ----
 

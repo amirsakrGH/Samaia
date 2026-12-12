@@ -212,6 +212,7 @@ public sealed partial class MainViewModel
         _scanCts = new CancellationTokenSource();
         var progress = new Progress<ScanProgress>(p => ScanStatus = Loc.Format("Msg.ScanProgress", p.FilesSeen, p.FilesRead));
         int added = 0, updated = 0, missing = 0, unreadable = 0;
+        var watch = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             foreach (var f in folders)
@@ -220,6 +221,8 @@ public sealed partial class MainViewModel
                 added += r.Added; updated += r.Updated; missing += r.MarkedUnavailable; unreadable += r.Unreadable;
             }
             ScanStatus = Loc.Format("Msg.ScanDone", added, updated, missing, unreadable);
+            Log.Information("Scan of {Folders} folder(s) finished in {Ms} ms: {Added} added, {Updated} updated, {Missing} unavailable, {Unreadable} unreadable",
+                folders.Count, watch.ElapsedMilliseconds, added, updated, missing, unreadable);
         }
         catch (OperationCanceledException) { ScanStatus = Loc.Get("Msg.ScanCancelled"); }
         finally

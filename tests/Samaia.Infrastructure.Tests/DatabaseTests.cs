@@ -132,7 +132,7 @@ public sealed class DatabaseTests : IDisposable
         var repo = new SqliteSettingsRepository(db);
         AssertSettings(new AppSettings(), await repo.LoadAsync(Ct));
         var s = new AppSettings { Language = AppLanguage.English, Volume = 0.3, OutputDeviceId = "{dev}", EqualizerGainsDb = [6, 5, 4, 2, 0, 0, 0, 0, 0, -3],
-            Theme = AppTheme.Glass, Mode = PlayerMode.Pill, MiniPlacement = new("\\\\?\\DISPLAY#X", new(-1920, 40, 340, 170), 340, 170),
+            Theme = AppTheme.Glass, Mode = PlayerMode.Pill, MinimizeToTray = true, MiniPlacement = new("\\\\?\\DISPLAY#X", new(-1920, 40, 340, 170), 340, 170),
             Hotkeys = new() { [HotkeyAction.ToggleGhost] = "Ctrl+Shift+G" } };
         await repo.SaveAsync(s, Ct);
         AssertSettings(s, await repo.LoadAsync(Ct));

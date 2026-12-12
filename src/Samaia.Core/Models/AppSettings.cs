@@ -56,6 +56,8 @@ public sealed record AppSettings
     public SavedPlacement? MiniPlacement { get; init; }
     public SavedPlacement? PillPlacement { get; init; }
     public bool LyricsOverlayEnabled { get; init; }
+    /// <summary>Minimizing the main window hides it to the tray icon instead of the taskbar.</summary>
+    public bool MinimizeToTray { get; init; }
     /// <summary>Monitor for the lyrics overlay; null = the monitor of the active player window.</summary>
     public string? LyricsOverlayMonitorId { get; init; }
 

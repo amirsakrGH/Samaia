@@ -89,6 +89,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _engine.IsMuted = IsMuted;
         ApplyAudioSettings();
         ApplyVisualSettings();
+        RefreshFileTypes();
         SettingsLoaded?.Invoke(this, EventArgs.Empty);
         RefreshDevices();
         await LoadLibraryAsync();

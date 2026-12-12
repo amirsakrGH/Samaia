@@ -20,6 +20,8 @@ public sealed partial class MainViewModel
     [ObservableProperty] string? _nowArtist;
     [ObservableProperty] string? _nowAlbum;
     [ObservableProperty] ImageSource? _artwork;
+    /// <summary>Encoded bytes behind <see cref="Artwork"/> (null when there is none); set before Artwork changes.</summary>
+    public byte[]? ArtworkBytes { get; private set; }
     [ObservableProperty] bool _hasLyrics;
     [ObservableProperty] int _lyricIndex = -1;
     [ObservableProperty] string? _currentLyric;
@@ -45,6 +47,7 @@ public sealed partial class MainViewModel
         {
             NowTitle = Loc.Get("NothingPlaying");
             NowArtist = NowAlbum = null;
+            ArtworkBytes = null;
             Artwork = null;
             ArtAccent = null;
             SetLyrics(null);
@@ -56,7 +59,7 @@ public sealed partial class MainViewModel
         NowAlbum = track?.Album;
         try
         {
-            var (meta, art, lyrics, accent) = await Task.Run(() =>
+            var (meta, artBytes, art, lyrics, accent) = await Task.Run(() =>
             {
                 var m = track is null ? _s.Metadata.Read(path) : null;
                 var bytes = _s.Metadata.ReadArtwork(path);
@@ -82,7 +85,7 @@ public sealed partial class MainViewModel
                 Color? accent = null;
                 try { accent = ComputeAccent(path, image as BitmapSource); }
                 catch (Exception e) when (e is NotSupportedException or InvalidOperationException or ArgumentException) { Log.Debug(e, "Accent extraction failed"); }
-                return (m, image, doc, accent);
+                return (m, image is null ? null : bytes, image, doc, accent);
             });
             if (version != _nowVersion) return;
             if (meta is not null)
@@ -91,6 +94,7 @@ public sealed partial class MainViewModel
                 NowArtist = meta.Artist;
                 NowAlbum = meta.Album;
             }
+            ArtworkBytes = artBytes;
             Artwork = art;
             ArtAccent = accent;
             SetLyrics(lyrics);

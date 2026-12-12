@@ -38,7 +38,8 @@ public partial class MainWindow : Window, IThemedWindow
     }
 
     bool StarsVisible => _vm.StarfieldEnabled && ThemeManager.Current != AppTheme.Light;
-    bool StarsAnimated => StarsVisible && !_vm.ReduceMotion;
+    // Stars drift only while audio plays: an idle window must not compose frames (spec 13.1, idle CPU < 0.5 %).
+    bool StarsAnimated => StarsVisible && _vm.IsPlaying && !_vm.ReduceMotion;
     bool GlowActive => _vm.AmbientGlowEnabled && _vm.IsPlaying && !_vm.ReduceMotion;
 
     // ---------- theme layers ----------
@@ -301,8 +302,8 @@ public partial class MainWindow : Window, IThemedWindow
     public void BringToFront()
     {
         if (_vm.Mode != PlayerMode.Full) _vm.Mode = PlayerMode.Full;
+        Show(); // show before restoring: a state set while hidden is not applied to the native window
         if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-        Show();
         Activate();
     }
 }

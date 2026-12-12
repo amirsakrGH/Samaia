@@ -26,7 +26,7 @@ public partial class MiniPlayerWindow : Window
         InitializeComponent();
         Controller = new FloatingController(this, vm, PlayerMode.Mini, monitors);
         ContextMenu = Controller.BuildMenu(ApplySize);
-        _loop = new RenderLoop(this, () => _vm.StarfieldEnabled && !_vm.ReduceMotion);
+        _loop = new RenderLoop(this, () => _vm.StarfieldEnabled && _vm.IsPlaying && !_vm.ReduceMotion); // idle: no frames
         _loop.Tick += t => Stars.Advance(t);
         _osdTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(900), DispatcherPriority.Background, (_, _) => HideOsd(), Dispatcher);
         _osdTimer.Stop();
@@ -37,7 +37,7 @@ public partial class MiniPlayerWindow : Window
 
     void OnVmChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(MainViewModel.StarfieldEnabled) or nameof(MainViewModel.ReduceMotion) or nameof(MainViewModel.LowPowerRendering)) UpdateStars();
+        if (e.PropertyName is nameof(MainViewModel.StarfieldEnabled) or nameof(MainViewModel.ReduceMotion) or nameof(MainViewModel.LowPowerRendering) or nameof(MainViewModel.IsPlaying)) UpdateStars();
         else if (e.PropertyName == nameof(MainViewModel.IsGhost)) Opacity = _vm.IsGhost ? 0.6 : 1.0;
     }
 

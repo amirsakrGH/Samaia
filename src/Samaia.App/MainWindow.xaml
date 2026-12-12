@@ -46,8 +46,10 @@
         </Style>
     </Window.Resources>
     <Window.InputBindings>
-        <KeyBinding Key="Right" Modifiers="Ctrl" Command="{Binding PreviousCommand}"/>
-        <KeyBinding Key="Left" Modifiers="Ctrl" Command="{Binding NextCommand}"/>
+        <!-- The transport is laid out left-to-right in both languages (M3), so the arrows follow it. -->
+        <KeyBinding Key="Left" Modifiers="Ctrl" Command="{Binding PreviousCommand}"/>
+        <KeyBinding Key="Right" Modifiers="Ctrl" Command="{Binding NextCommand}"/>
+        <KeyBinding Key="Space" Modifiers="Ctrl" Command="{Binding PlayPauseCommand}"/>
         <KeyBinding Key="O" Modifiers="Ctrl" Command="{Binding OpenFilesCommand}"/>
         <KeyBinding Key="B" Modifiers="Ctrl" Command="{Binding AddBookmarkCommand}"/>
         <KeyBinding Key="Q" Modifiers="Ctrl" Command="{Binding ToggleQueueCommand}"/>
@@ -153,6 +155,21 @@
                                     <CheckBox Content="{DynamicResource S.AutoResume}" IsChecked="{Binding AutoResumeOnStart}"/>
                                     <CheckBox Content="{DynamicResource S.HistoryEnabled}" IsChecked="{Binding HistoryEnabled}"/>
                                     <CheckBox Content="{DynamicResource S.Recitation}" IsChecked="{Binding RecitationMode}"/>
+                                    <TextBlock Text="{DynamicResource S.WindowsIntegration}" Style="{StaticResource SectionHeader}"/>
+                                    <CheckBox Content="{DynamicResource S.MinimizeToTray}" IsChecked="{Binding MinimizeToTray}"/>
+                                    <TextBlock Text="{DynamicResource S.FileTypesOn}" TextWrapping="Wrap" Margin="0,6,0,2"
+                                               Visibility="{Binding FileTypesRegistered, Converter={StaticResource BoolToVisibility}}"/>
+                                    <TextBlock Text="{DynamicResource S.FileTypesOff}" TextWrapping="Wrap" Margin="0,6,0,2" Foreground="{DynamicResource Brush.Muted}"
+                                               Visibility="{Binding FileTypesRegistered, Converter={StaticResource InvBoolToVis}}"/>
+                                    <WrapPanel Margin="0,2,0,4">
+                                        <Button Content="{DynamicResource S.RegisterFileTypes}" Command="{Binding RegisterFileTypesCommand}"
+                                                Visibility="{Binding FileTypesRegistered, Converter={StaticResource InvBoolToVis}}"/>
+                                        <Button Content="{DynamicResource S.OpenDefaultApps}" Command="{Binding OpenDefaultAppsCommand}"
+                                                Visibility="{Binding FileTypesRegistered, Converter={StaticResource BoolToVisibility}}"/>
+                                        <Button Content="{DynamicResource S.UnregisterFileTypes}" Command="{Binding UnregisterFileTypesCommand}"
+                                                Visibility="{Binding FileTypesRegistered, Converter={StaticResource BoolToVisibility}}"/>
+                                    </WrapPanel>
+                                    <TextBlock Text="{DynamicResource S.DefaultAppsHint}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Brush.Muted}"/>
                                 </StackPanel>
                             </ScrollViewer>
                         </TabItem>

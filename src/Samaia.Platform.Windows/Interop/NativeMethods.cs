@@ -12,6 +12,10 @@ internal static partial class NativeMethods
     public const uint MONITORINFOF_PRIMARY = 1;
 
     public const uint ASFW_ANY = unchecked((uint)-1);
+    public const int SHCNE_ASSOCCHANGED = 0x08000000;
+
+    [LibraryImport("shell32.dll")]
+    public static partial void SHChangeNotify(int eventId, uint flags, IntPtr item1, IntPtr item2);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

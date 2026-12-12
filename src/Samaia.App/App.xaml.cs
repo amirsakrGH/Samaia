@@ -28,6 +28,8 @@ public partial class App : Application
     ServiceProvider? _services;
     MainViewModel? _vm;
     Samaia.App.Floating.WindowManager? _windows;
+    Samaia.App.Shell.ShellIntegration? _shell;
+    DateTime _lastOpenUtc;
     bool _shuttingDown;
 
     static string DataDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Samaia");
@@ -88,6 +90,7 @@ public partial class App : Application
         MainWindow = window;
         window.Closing += OnMainWindowClosing;
         window.Show();
+        _shell = new Samaia.App.Shell.ShellIntegration(window, _vm);
 
         if (_instance.IsPrimary)
             _instance.StartServer(m => Dispatcher.BeginInvoke(() => OnInstanceMessage(m, window)));
@@ -106,8 +109,12 @@ public partial class App : Application
     void OnInstanceMessage(IpcMessage message, MainWindow window)
     {
         window.BringToFront();
-        if (message.Command == IpcCommand.Open && _vm is not null)
-            _ = _vm.OpenFilesAsync(message.Paths);
+        if (message.Command != IpcCommand.Open || _vm is null) return;
+        // Explorer starts one process per selected file: the first one plays, the rest of the burst is queued after it.
+        var now = DateTime.UtcNow;
+        bool burst = now - _lastOpenUtc < TimeSpan.FromSeconds(1);
+        _lastOpenUtc = now;
+        _ = burst ? _vm.Player.OpenAsync(message.Paths, playNow: false) : _vm.OpenFilesAsync(message.Paths);
     }
 
     async void OnMainWindowClosing(object? sender, System.ComponentModel.CancelEventArgs e)
@@ -119,6 +126,7 @@ public partial class App : Application
         try { await _vm.ShutdownAsync().WaitAsync(TimeSpan.FromSeconds(3)); }
         catch (Exception ex) { Log.Warning(ex, "Saving session on exit failed"); }
         _windows?.Dispose(); // hotkeys unregistered, floating windows closed
+        _shell?.Dispose();   // tray icon removed, media controls cleared
         try { await ((MainWindow)sender!).PlayExitAnimationAsync(); }
         catch (Exception ex) { Log.Debug(ex, "Exit animation skipped"); }
         ((Window)sender!).Close();
@@ -173,6 +181,24 @@ public partial class App : Application
         Current.DispatcherUnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Fatal(e.ExceptionObject as Exception, "Unhandled exception");
         TaskScheduler.UnobservedTaskException += (_, e) => { Log.Error(e.Exception, "Unobserved task exception"); e.SetObserved(); };
+        if (Environment.GetEnvironmentVariable("SAMAIA_DIAG") == "1") StartDiagnostics();
+    }
+
+    static Timer? _diagTimer;
+
+    /// <summary>Opt-in (SAMAIA_DIAG=1) allocation/GC trace for the performance protocol (spec 13.2); off by default.</summary>
+    static void StartDiagnostics()
+    {
+        long lastBytes = GC.GetTotalAllocatedBytes();
+        int last0 = GC.CollectionCount(0), last1 = GC.CollectionCount(1), last2 = GC.CollectionCount(2);
+        _diagTimer = new Timer(_ =>
+        {
+            long bytes = GC.GetTotalAllocatedBytes();
+            int g0 = GC.CollectionCount(0), g1 = GC.CollectionCount(1), g2 = GC.CollectionCount(2);
+            Log.Information("DIAG alloc {KB:F1} KB/10s gc0 {G0} gc1 {G1} gc2 {G2} heap {Heap:F1} MB",
+                (bytes - lastBytes) / 1024.0, g0 - last0, g1 - last1, g2 - last2, GC.GetTotalMemory(false) / 1048576.0);
+            (lastBytes, last0, last1, last2) = (bytes, g0, g1, g2);
+        }, null, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(10));
     }
 
     static void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
@@ -186,6 +212,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _windows?.Dispose();
+        _shell?.Dispose();
         _vm?.Dispose();
         _services?.Dispose(); // disposes the engine, device service
         _instance?.Dispose();

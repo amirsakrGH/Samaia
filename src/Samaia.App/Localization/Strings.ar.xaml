@@ -167,4 +167,20 @@
     <sys:String x:Key="S.Msg.RenderSoftware">رسم برمجي</sys:String>
     <sys:String x:Key="S.Msg.BackdropNative">زجاج Windows الأصلي</sys:String>
     <sys:String x:Key="S.Msg.BackdropFallback">زجاج مرسوم داخل التطبيق</sys:String>
+    <sys:String x:Key="S.TrayShow">إظهار سمايا</sys:String>
+    <sys:String x:Key="S.TrayHide">إخفاء</sys:String>
+    <sys:String x:Key="S.Pause">إيقاف مؤقت</sys:String>
+    <sys:String x:Key="S.Exit">خروج</sys:String>
+    <sys:String x:Key="S.MinimizeToTray">التصغير إلى منطقة الإشعارات</sys:String>
+    <sys:String x:Key="S.WindowsIntegration">التكامل مع Windows</sys:String>
+    <sys:String x:Key="S.RegisterFileTypes">إضافة سمايا إلى «فتح باستخدام»</sys:String>
+    <sys:String x:Key="S.UnregisterFileTypes">إزالة التسجيل</sys:String>
+    <sys:String x:Key="S.OpenDefaultApps">اختيار المشغّل الافتراضي…</sys:String>
+    <sys:String x:Key="S.FileTypesOn">سمايا مسجّل كمشغّل متاح للملفات الصوتية.</sys:String>
+    <sys:String x:Key="S.FileTypesOff">سمايا غير مسجّل في Windows بعد.</sys:String>
+    <sys:String x:Key="S.DefaultAppsHint">Windows لا يسمح للتطبيقات بتغيير المشغّل الافتراضي بنفسها؛ اختر سمايا من الإعدادات.</sys:String>
+    <sys:String x:Key="S.FileTypeName">ملف صوتي</sys:String>
+    <sys:String x:Key="S.AppDescription">مشغّل صوتيات يعمل بلا إنترنت</sys:String>
+    <sys:String x:Key="S.Msg.FileTypesFailed">تعذّر تسجيل أنواع الملفات. التفاصيل في السجل.</sys:String>
+    <sys:String x:Key="S.Msg.DefaultAppsFailed">تعذّر فتح إعدادات التطبيقات الافتراضية.</sys:String>
 </ResourceDictionary>
