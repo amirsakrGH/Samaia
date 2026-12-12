@@ -16,6 +16,7 @@ public class PlayerControllerTests
         public TimeSpan Duration { get; set; }
         public bool CanSeek => true;
         public float Volume { get; set; }
+        public float OutputLevel => 0f;
         public bool IsMuted { get; set; }
         public string? OutputDeviceId { get; set; }
         public string? Next { get; private set; }

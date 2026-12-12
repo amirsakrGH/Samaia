@@ -79,6 +79,7 @@ public sealed class PlaybackEngine : IAudioPlaybackService
     public bool CanSeek => _heard?.CanSeek ?? false;
     /// <summary>Output underruns since start (diagnostic counter, no disk writes).</summary>
     public long Underruns => _mixer?.Underruns ?? 0;
+    public float OutputLevel => _status == PlaybackStatus.Playing ? _mixer?.Level ?? 0f : 0f; // a stopped device leaves a stale value
 
     public TimeSpan Position
     {

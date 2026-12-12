@@ -117,11 +117,12 @@ public sealed class DatabaseTests : IDisposable
         Assert.Equal(TimeSpan.FromSeconds(42), pos);
     }
 
-    // Record equality compares the EQ array by reference, so compare it separately.
+    // Record equality compares collections by reference, so compare them separately.
     static void AssertSettings(AppSettings expected, AppSettings actual)
     {
         Assert.Equal(expected.EqualizerGainsDb, actual.EqualizerGainsDb);
-        Assert.Equal(expected, actual with { EqualizerGainsDb = expected.EqualizerGainsDb });
+        Assert.Equal(expected.Hotkeys, actual.Hotkeys);
+        Assert.Equal(expected, actual with { EqualizerGainsDb = expected.EqualizerGainsDb, Hotkeys = expected.Hotkeys });
     }
 
     [Fact]
@@ -130,7 +131,9 @@ public sealed class DatabaseTests : IDisposable
         var db = Create();
         var repo = new SqliteSettingsRepository(db);
         AssertSettings(new AppSettings(), await repo.LoadAsync(Ct));
-        var s = new AppSettings { Language = AppLanguage.English, Volume = 0.3, OutputDeviceId = "{dev}", EqualizerGainsDb = [6, 5, 4, 2, 0, 0, 0, 0, 0, -3] };
+        var s = new AppSettings { Language = AppLanguage.English, Volume = 0.3, OutputDeviceId = "{dev}", EqualizerGainsDb = [6, 5, 4, 2, 0, 0, 0, 0, 0, -3],
+            Theme = AppTheme.Glass, Mode = PlayerMode.Pill, MiniPlacement = new("\\\\?\\DISPLAY#X", new(-1920, 40, 340, 170), 340, 170),
+            Hotkeys = new() { [HotkeyAction.ToggleGhost] = "Ctrl+Shift+G" } };
         await repo.SaveAsync(s, Ct);
         AssertSettings(s, await repo.LoadAsync(Ct));
 

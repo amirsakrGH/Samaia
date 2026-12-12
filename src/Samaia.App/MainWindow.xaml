@@ -5,391 +5,620 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:Samaia.App.ViewModels"
         xmlns:local="clr-namespace:Samaia.App"
+        xmlns:controls="clr-namespace:Samaia.App.Controls"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         mc:Ignorable="d" d:DataContext="{d:DesignInstance vm:MainViewModel}"
         x:Name="Root"
-        Title="{DynamicResource S.AppName}" Height="760" Width="1200" MinHeight="560" MinWidth="900"
-        FlowDirection="{Binding FlowDirection}" FontSize="14" AllowDrop="True" Drop="Window_Drop"
-        PreviewKeyDown="Window_PreviewKeyDown"
-        Background="{StaticResource Brush.Window}" Foreground="{StaticResource Brush.Text}">
+        Title="{DynamicResource S.AppName}" Height="780" Width="1240" MinHeight="580" MinWidth="940"
+        Icon="Assets/Brand/Samaia.ico"
+        FlowDirection="{Binding FlowDirection}" FontSize="14" FontFamily="{DynamicResource Font.UI}"
+        AllowDrop="True" Drop="Window_Drop" PreviewKeyDown="Window_PreviewKeyDown"
+        Background="{DynamicResource Brush.Window}" Foreground="{DynamicResource Brush.Text}">
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="-1" CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
     <Window.Resources>
         <local:DurationConverter x:Key="Duration"/>
         <local:LocalTimeConverter x:Key="LocalTime"/>
         <local:InverseBoolToVisibility x:Key="InvBoolToVis"/>
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <!-- Round play/pause button; its icon morph is animated from code (respects Reduce Motion). -->
+        <Style x:Key="PlayButton" TargetType="Button">
+            <Setter Property="Width" Value="52"/>
+            <Setter Property="Height" Value="52"/>
+            <Setter Property="Margin" Value="8,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid>
+                            <Ellipse x:Name="Disc" Fill="{DynamicResource Brush.Accent}"/>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Disc" Property="Opacity" Value="0.88"/></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Disc" Property="Opacity" Value="0.72"/></Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Disc" Property="Stroke" Value="{DynamicResource Brush.Text}"/><Setter TargetName="Disc" Property="StrokeThickness" Value="2"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
     <Window.InputBindings>
         <KeyBinding Key="Right" Modifiers="Ctrl" Command="{Binding PreviousCommand}"/>
         <KeyBinding Key="Left" Modifiers="Ctrl" Command="{Binding NextCommand}"/>
         <KeyBinding Key="O" Modifiers="Ctrl" Command="{Binding OpenFilesCommand}"/>
         <KeyBinding Key="B" Modifiers="Ctrl" Command="{Binding AddBookmarkCommand}"/>
+        <KeyBinding Key="Q" Modifiers="Ctrl" Command="{Binding ToggleQueueCommand}"/>
+        <KeyBinding Key="M" Modifiers="Ctrl" Command="{Binding ShowMiniCommand}"/>
     </Window.InputBindings>
 
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
+    <Grid x:Name="Frame">
+        <!-- ===== Background layers (bottom → top) ===== -->
+        <Border x:Name="FallbackLayer" Background="{DynamicResource Brush.WindowFallback}" Visibility="Collapsed"/>
+        <Border x:Name="TintLayer" Background="{DynamicResource Brush.GlassTint}" Opacity="{Binding GlassTintOpacity}" Visibility="Collapsed"/>
+        <Grid x:Name="CoverLayer" Opacity="0.32" IsHitTestVisible="False" ClipToBounds="True">
+            <controls:CrossfadeImage x:Name="CoverBlend" Source="{Binding Artwork}" Instant="{Binding ReduceMotion}" Margin="-60">
+                <controls:CrossfadeImage.Effect><BlurEffect Radius="70" KernelType="Gaussian" RenderingBias="Performance"/></controls:CrossfadeImage.Effect>
+            </controls:CrossfadeImage>
+            <Border Background="{DynamicResource Brush.Scrim}"/>
+        </Grid>
+        <!-- Recitation: a faint original eight-point geometric motif. -->
+        <Viewbox x:Name="MotifLayer" Width="520" Height="520" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-140,-140"
+                 IsHitTestVisible="False" Visibility="Collapsed">
+            <Canvas Width="200" Height="200">
+                <Path Stroke="{DynamicResource Brush.Motif}" StrokeThickness="1.2"
+                      Data="M 40,40 H 160 V 160 H 40 Z M 100,15 L 185,100 L 100,185 L 15,100 Z M 60,60 H 140 V 140 H 60 Z M 100,43 L 157,100 L 100,157 L 43,100 Z M 78,100 A 22,22 0 1 0 122,100 A 22,22 0 1 0 78,100"/>
+            </Canvas>
+        </Viewbox>
+        <controls:Starfield x:Name="Stars" StarBrush="{DynamicResource Brush.Star}" Visibility="Collapsed"/>
 
-        <!-- Top bar -->
-        <DockPanel Grid.Row="0" Margin="10,8" LastChildFill="True">
-            <TextBlock DockPanel.Dock="Left" Text="{DynamicResource S.AppName}" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" Margin="4,0,12,0"/>
-            <Button DockPanel.Dock="Left" Content="{DynamicResource S.Open}" Command="{Binding OpenFilesCommand}"/>
-            <Button DockPanel.Dock="Left" Content="{DynamicResource S.AddFolder}" Command="{Binding AddFolderCommand}"/>
-            <Button DockPanel.Dock="Left" Content="{DynamicResource S.Rescan}" Command="{Binding RescanCommand}"/>
-            <Button DockPanel.Dock="Left" Content="{DynamicResource S.CancelScan}" Command="{Binding CancelScanCommand}"
-                    Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}"/>
-            <Button DockPanel.Dock="Right" Content="{DynamicResource S.Language}" Command="{Binding ToggleLanguageCommand}"/>
-            <ToggleButton x:Name="SettingsToggle" DockPanel.Dock="Right" Content="{DynamicResource S.Settings}"/>
-            <Popup IsOpen="{Binding IsChecked, ElementName=SettingsToggle}" PlacementTarget="{Binding ElementName=SettingsToggle}"
-                   StaysOpen="False" Placement="Bottom" AllowsTransparency="True">
-                <Border Style="{StaticResource PopupPanel}" Width="380">
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource S.Device}" FontWeight="SemiBold"/>
-                        <ComboBox ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}" DisplayMemberPath="Name" Margin="0,4,0,10"
-                                  AutomationProperties.Name="{DynamicResource S.Device}"/>
-                        <CheckBox Content="{DynamicResource S.ResumeEnabled}" IsChecked="{Binding ResumeEnabled}"/>
-                        <DockPanel Margin="0,4">
-                            <TextBox DockPanel.Dock="Right" Width="60" Text="{Binding ResumeMinMinutes, UpdateSourceTrigger=LostFocus}" FlowDirection="LeftToRight"/>
-                            <TextBlock Text="{DynamicResource S.ResumeMinutes}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+        <!-- ===== Content ===== -->
+        <Grid x:Name="Body" RenderTransformOrigin="0.5,0.5">
+            <Grid.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform x:Name="ContentScale"/>
+                    <TranslateTransform x:Name="ContentShift"/>
+                </TransformGroup>
+            </Grid.RenderTransform>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Title bar (custom non-client area; only the controls opt in to hit testing) -->
+            <DockPanel Grid.Row="0" LastChildFill="True">
+                <!-- In Glass mode the native DWM caption buttons are used instead (they are drawn on the extended frame). -->
+                <StackPanel x:Name="CaptionButtons" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button Style="{StaticResource CaptionButton}" Click="Minimize_Click" ToolTip="{DynamicResource S.Minimize}" AutomationProperties.Name="{DynamicResource S.Minimize}">
+                        <Path Data="{StaticResource Icon.Minimize}" Style="{StaticResource IconStroke}" Width="12" Height="12" StrokeThickness="1.2"/>
+                    </Button>
+                    <Button Style="{StaticResource CaptionButton}" Click="Maximize_Click" ToolTip="{DynamicResource S.Maximize}" AutomationProperties.Name="{DynamicResource S.Maximize}">
+                        <Path x:Name="MaxIcon" Data="{StaticResource Icon.Maximize}" Style="{StaticResource IconStroke}" Width="12" Height="12" StrokeThickness="1.2"/>
+                    </Button>
+                    <Button Style="{StaticResource CloseCaptionButton}" Click="Close_Click" ToolTip="{DynamicResource S.Close}" AutomationProperties.Name="{DynamicResource S.Close}">
+                        <Path Data="{StaticResource Icon.Close}" Style="{StaticResource IconStroke}" Width="12" Height="12" StrokeThickness="1.2"/>
+                    </Button>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button Style="{StaticResource IconButton}" Command="{Binding ShowMiniCommand}" ToolTip="{DynamicResource S.MiniPlayer}" AutomationProperties.Name="{DynamicResource S.MiniPlayer}">
+                        <Path Data="{StaticResource Icon.Mini}" Style="{StaticResource IconStroke}"/>
+                    </Button>
+                    <Button Style="{StaticResource IconButton}" Command="{Binding ShowPillCommand}" ToolTip="{DynamicResource S.Pill}" AutomationProperties.Name="{DynamicResource S.Pill}">
+                        <Path Data="{StaticResource Icon.Pill}" Style="{StaticResource IconStroke}"/>
+                    </Button>
+                    <ToggleButton x:Name="SettingsToggle" Style="{StaticResource IconToggle}" ToolTip="{DynamicResource S.Settings}" AutomationProperties.Name="{DynamicResource S.Settings}">
+                        <Path Data="{StaticResource Icon.Settings}" Style="{StaticResource IconStroke}"/>
+                    </ToggleButton>
+                    <Button Content="{DynamicResource S.Language}" Command="{Binding ToggleLanguageCommand}" Margin="4,0,8,0" Padding="10,3" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="12,0,8,0" VerticalAlignment="Center">
+                    <Image Source="{StaticResource Logo.Icon}" Width="22" Height="22" Margin="0,0,8,0"/>
+                    <TextBlock Text="{DynamicResource S.AppName}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Button Content="{DynamicResource S.Open}" Command="{Binding OpenFilesCommand}" Padding="10,3"/>
+                    <Button Content="{DynamicResource S.AddFolder}" Command="{Binding AddFolderCommand}" Padding="10,3"/>
+                    <Button Content="{DynamicResource S.Rescan}" Command="{Binding RescanCommand}" Padding="10,3"/>
+                    <Button Content="{DynamicResource S.CancelScan}" Command="{Binding CancelScanCommand}" Padding="10,3"
+                            Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}"/>
+                </StackPanel>
+                <Grid Margin="16,0" VerticalAlignment="Center" HorizontalAlignment="Center" Width="320">
+                    <TextBox x:Name="SearchBox" Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"
+                             AutomationProperties.Name="{DynamicResource S.Search}" ToolTip="{DynamicResource S.Search}"
+                             shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
+                </Grid>
+            </DockPanel>
+
+            <!-- Settings popup -->
+            <Popup Grid.Row="0" IsOpen="{Binding IsChecked, ElementName=SettingsToggle}" PlacementTarget="{Binding ElementName=SettingsToggle}"
+                   StaysOpen="False" Placement="Bottom" AllowsTransparency="True" PopupAnimation="Fade">
+                <Border Style="{StaticResource PopupPanel}" Width="470">
+                    <TabControl Style="{StaticResource FlatTabs}" Height="480">
+                        <TabItem Header="{DynamicResource S.General}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource S.Device}" Style="{StaticResource SectionHeader}"/>
+                                    <ComboBox ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}" DisplayMemberPath="Name" HorizontalAlignment="Stretch"
+                                              AutomationProperties.Name="{DynamicResource S.Device}"/>
+                                    <TextBlock Text="{DynamicResource S.Settings}" Style="{StaticResource SectionHeader}"/>
+                                    <CheckBox Content="{DynamicResource S.ResumeEnabled}" IsChecked="{Binding ResumeEnabled}"/>
+                                    <DockPanel Margin="0,4">
+                                        <TextBox DockPanel.Dock="Right" Width="64" Text="{Binding ResumeMinMinutes, UpdateSourceTrigger=LostFocus}" FlowDirection="LeftToRight"/>
+                                        <TextBlock Text="{DynamicResource S.ResumeMinutes}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                    <CheckBox Content="{DynamicResource S.AutoResume}" IsChecked="{Binding AutoResumeOnStart}"/>
+                                    <CheckBox Content="{DynamicResource S.HistoryEnabled}" IsChecked="{Binding HistoryEnabled}"/>
+                                    <CheckBox Content="{DynamicResource S.Recitation}" IsChecked="{Binding RecitationMode}"/>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+                        <TabItem Header="{DynamicResource S.Appearance}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource S.Theme}" Style="{StaticResource SectionHeader}"/>
+                                    <ComboBox SelectedIndex="{Binding ThemeIndex}" AutomationProperties.Name="{DynamicResource S.Theme}">
+                                        <ComboBoxItem Content="{DynamicResource S.Theme.Dark}"/>
+                                        <ComboBoxItem Content="{DynamicResource S.Theme.Light}"/>
+                                        <ComboBoxItem Content="{DynamicResource S.Theme.Glass}"/>
+                                        <ComboBoxItem Content="{DynamicResource S.Theme.Recitation}"/>
+                                    </ComboBox>
+                                    <DockPanel Margin="0,8,0,0" Visibility="{Binding IsGlassTheme, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding GlassTintOpacity, StringFormat={}{0:P0}}" Width="48" TextAlignment="Center" FlowDirection="LeftToRight" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{DynamicResource S.GlassTint}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                        <Slider Minimum="0.15" Maximum="0.95" Value="{Binding GlassTintOpacity}" SmallChange="0.05" LargeChange="0.1" VerticalAlignment="Center"
+                                                AutomationProperties.Name="{DynamicResource S.GlassTint}"/>
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding BackdropInfo}" Foreground="{DynamicResource Brush.Muted}" FontSize="12" Margin="0,2,0,6"/>
+                                    <CheckBox Content="{DynamicResource S.Starfield}" IsChecked="{Binding StarfieldEnabled}"/>
+                                    <CheckBox Content="{DynamicResource S.CoverBlend}" IsChecked="{Binding CoverBlendEnabled}"/>
+                                    <CheckBox Content="{DynamicResource S.AmbientGlow}" IsChecked="{Binding AmbientGlowEnabled}"/>
+                                    <CheckBox Content="{DynamicResource S.LowPower}" IsChecked="{Binding LowPowerRendering}"/>
+                                    <CheckBox Content="{DynamicResource S.ReduceMotion}" IsChecked="{Binding ReduceMotion}"/>
+                                    <TextBlock Margin="0,10,0,0" Foreground="{DynamicResource Brush.Muted}" FontSize="12">
+                                        <Run Text="{DynamicResource S.Rendering}"/><Run Text=": "/><Run Text="{Binding RenderingInfo, Mode=OneWay}"/>
+                                    </TextBlock>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+                        <TabItem Header="{DynamicResource S.Floating}">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,4,0,8">
+                                        <Button Content="{DynamicResource S.MiniPlayer}" Command="{Binding ShowMiniCommand}"/>
+                                        <Button Content="{DynamicResource S.Pill}" Command="{Binding ShowPillCommand}"/>
+                                    </StackPanel>
+                                    <CheckBox Content="{DynamicResource S.AlwaysOnTop}" IsChecked="{Binding AlwaysOnTop}"/>
+                                    <CheckBox Content="{DynamicResource S.WheelVolume}" IsChecked="{Binding WheelAdjustsVolume}"/>
+                                    <CheckBox Content="{DynamicResource S.LyricsOverlay}" IsChecked="{Binding LyricsOverlayEnabled}"/>
+                                    <DockPanel Margin="0,6,0,0">
+                                        <TextBox DockPanel.Dock="Right" Width="72" Text="{Binding PillCollapseDelayMs, UpdateSourceTrigger=LostFocus}" FlowDirection="LeftToRight"/>
+                                        <TextBlock Text="{DynamicResource S.PillDelay}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    </DockPanel>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+                        <TabItem Header="{DynamicResource S.Hotkeys}">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Top" Text="{DynamicResource S.HotkeyHint}" TextWrapping="Wrap" Foreground="{DynamicResource Brush.Muted}" FontSize="12" Margin="0,0,0,6"/>
+                                <Button DockPanel.Dock="Bottom" Content="{DynamicResource S.ResetHotkeys}" Command="{Binding ResetHotkeysCommand}" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl ItemsSource="{Binding HotkeyRows}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:HotkeyRow}">
+                                                <Grid Margin="0,2">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="150"/>
+                                                        <ColumnDefinition Width="96"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock x:Name="Label" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Loaded="HotkeyLabel_Loaded"/>
+                                                    <TextBox Grid.Column="1" Text="{Binding Gesture, Mode=OneWay}" IsReadOnly="True" FlowDirection="LeftToRight"
+                                                             PreviewKeyDown="HotkeyBox_PreviewKeyDown" Tag="{Binding}"/>
+                                                    <TextBlock Grid.Column="2" Text="{Binding StateText}" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource Brush.Muted}"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </TabItem>
+                    </TabControl>
+                </Border>
+            </Popup>
+
+            <!-- Main area -->
+            <Grid Grid.Row="1" Margin="12,4,12,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" MinWidth="440"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="370" MinWidth="280"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource Card}" x:Name="LibraryCard">
+                    <TabControl Style="{StaticResource FlatTabs}" Padding="0,6,0,0">
+                        <!-- Library -->
+                        <TabItem Header="{DynamicResource S.TabLibrary}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="210"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <DockPanel Margin="0,0,8,0">
+                                    <ComboBox DockPanel.Dock="Top" SelectedIndex="{Binding BrowseModeIndex}" Margin="0,0,0,6">
+                                        <ComboBoxItem Content="{DynamicResource S.BrowseAll}"/>
+                                        <ComboBoxItem Content="{DynamicResource S.BrowseArtists}"/>
+                                        <ComboBoxItem Content="{DynamicResource S.BrowseAlbums}"/>
+                                        <ComboBoxItem Content="{DynamicResource S.BrowseFolders}"/>
+                                    </ComboBox>
+                                    <TextBlock DockPanel.Dock="Bottom" Text="{Binding ScanStatus}" TextWrapping="Wrap" Opacity="0.75" Margin="0,6,0,0"/>
+                                    <ListBox ItemsSource="{Binding BrowseKeys}" SelectedItem="{Binding SelectedBrowseKey}"
+                                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"/>
+                                </DockPanel>
+                                <ListView x:Name="LibraryList" Grid.Column="1" ItemsSource="{Binding Tracks}"
+                                          VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                          VirtualizingPanel.ScrollUnit="Item"
+                                          MouseDoubleClick="LibraryList_MouseDoubleClick" KeyDown="LibraryList_KeyDown"
+                                          AutomationProperties.Name="{DynamicResource S.TabLibrary}">
+                                    <ListView.ContextMenu>
+                                        <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                            <MenuItem Header="{DynamicResource S.Play}" Command="{Binding PlayTrackCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                            <MenuItem Header="{DynamicResource S.AddToQueue}" Command="{Binding AddToQueueCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                            <MenuItem Header="{DynamicResource S.Reveal}" Command="{Binding RevealCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                            <Separator/>
+                                            <MenuItem Header="{DynamicResource S.RemoveFromLibrary}" Command="{Binding RemoveFromLibraryCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                        </ContextMenu>
+                                    </ListView.ContextMenu>
+                                    <ListView.ItemContainerStyle>
+                                        <Style TargetType="ListViewItem">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsAvailable}" Value="False">
+                                                    <Setter Property="Opacity" Value="0.45"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ListView.ItemContainerStyle>
+                                    <ListView.View>
+                                        <GridView>
+                                            <GridViewColumn Header="{DynamicResource S.ColTitle}" Width="300" DisplayMemberBinding="{Binding Title}"/>
+                                            <GridViewColumn Header="{DynamicResource S.ColArtist}" Width="170" DisplayMemberBinding="{Binding Artist}"/>
+                                            <GridViewColumn Header="{DynamicResource S.ColAlbum}" Width="160" DisplayMemberBinding="{Binding Album}"/>
+                                            <GridViewColumn Header="{DynamicResource S.ColDuration}" Width="80">
+                                                <GridViewColumn.CellTemplate>
+                                                    <DataTemplate><TextBlock Text="{Binding Duration, Converter={StaticResource Duration}}" FlowDirection="LeftToRight"/></DataTemplate>
+                                                </GridViewColumn.CellTemplate>
+                                            </GridViewColumn>
+                                        </GridView>
+                                    </ListView.View>
+                                </ListView>
+                            </Grid>
+                        </TabItem>
+
+                        <!-- Playlists -->
+                        <TabItem Header="{DynamicResource S.TabPlaylists}">
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                    <Button DockPanel.Dock="Right" Content="{DynamicResource S.SaveQueue}" Command="{Binding SaveQueueAsPlaylistCommand}"/>
+                                    <TextBox Text="{Binding NewPlaylistName, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"
+                                             AutomationProperties.Name="{DynamicResource S.PlaylistName}" ToolTip="{DynamicResource S.PlaylistName}"/>
+                                </DockPanel>
+                                <ListBox ItemsSource="{Binding Playlists}" HorizontalContentAlignment="Stretch" VirtualizingPanel.IsVirtualizing="True">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:PlaylistRow}">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Content="{DynamicResource S.Delete}" Command="{Binding DataContext.DeletePlaylistCommand, ElementName=Root}" CommandParameter="{Binding}"/>
+                                                <Button DockPanel.Dock="Right" Content="{DynamicResource S.AppendPlaylist}" Command="{Binding DataContext.AppendPlaylistCommand, ElementName=Root}" CommandParameter="{Binding}"/>
+                                                <Button DockPanel.Dock="Right" Content="{DynamicResource S.LoadPlaylist}" Command="{Binding DataContext.PlayPlaylistCommand, ElementName=Root}" CommandParameter="{Binding}"/>
+                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Playlist.Count}" Opacity="0.7" Margin="8,0" VerticalAlignment="Center"/>
+                                                <TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}" Style="{StaticResource InlineEdit}"/>
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </DockPanel>
+                        </TabItem>
+
+                        <!-- History -->
+                        <TabItem Header="{DynamicResource S.TabHistory}">
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                    <Button DockPanel.Dock="Right" Content="{DynamicResource S.ClearHistory}" Command="{Binding ClearHistoryCommand}"/>
+                                    <CheckBox Content="{DynamicResource S.HistoryEnabled}" IsChecked="{Binding HistoryEnabled}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <ListView x:Name="HistoryList" ItemsSource="{Binding History}" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                          MouseDoubleClick="HistoryList_MouseDoubleClick">
+                                    <ListView.ContextMenu>
+                                        <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                            <MenuItem Header="{DynamicResource S.Play}" Command="{Binding PlayHistoryCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                            <MenuItem Header="{DynamicResource S.Delete}" Command="{Binding DeleteHistoryCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                        </ContextMenu>
+                                    </ListView.ContextMenu>
+                                    <ListView.View>
+                                        <GridView>
+                                            <GridViewColumn Header="{DynamicResource S.ColTitle}" Width="340" DisplayMemberBinding="{Binding Title}"/>
+                                            <GridViewColumn Header="{DynamicResource S.ColPlayed}" Width="150">
+                                                <GridViewColumn.CellTemplate>
+                                                    <DataTemplate><TextBlock Text="{Binding PlayedUtc, Converter={StaticResource LocalTime}}" FlowDirection="LeftToRight"/></DataTemplate>
+                                                </GridViewColumn.CellTemplate>
+                                            </GridViewColumn>
+                                            <GridViewColumn Header="{DynamicResource S.ColPosition}" Width="90">
+                                                <GridViewColumn.CellTemplate>
+                                                    <DataTemplate><TextBlock Text="{Binding Position, Converter={StaticResource Duration}}" FlowDirection="LeftToRight"/></DataTemplate>
+                                                </GridViewColumn.CellTemplate>
+                                            </GridViewColumn>
+                                        </GridView>
+                                    </ListView.View>
+                                </ListView>
+                            </DockPanel>
+                        </TabItem>
+
+                        <!-- All bookmarks -->
+                        <TabItem Header="{DynamicResource S.TabBookmarks}">
+                            <ListBox ItemsSource="{Binding AllBookmarks}" HorizontalContentAlignment="Stretch" VirtualizingPanel.IsVirtualizing="True"
+                                     ItemTemplate="{StaticResource BookmarkTemplate}"/>
+                        </TabItem>
+                    </TabControl>
+                </Border>
+
+                <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent"/>
+
+                <!-- Now playing -->
+                <DockPanel Grid.Column="2" x:Name="NowPanel">
+                    <DockPanel.RenderTransform><TranslateTransform x:Name="NowShift"/></DockPanel.RenderTransform>
+                    <Grid DockPanel.Dock="Top" Height="250" Margin="0,4,0,6">
+                        <!-- audio-reactive halo (spec 6.5): opacity/scale only, driven by a smoothed RMS sample -->
+                        <Ellipse x:Name="GlowHalo" Width="310" Height="310" Opacity="0" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+                            <Ellipse.RenderTransform><ScaleTransform x:Name="GlowScale"/></Ellipse.RenderTransform>
+                        </Ellipse>
+                        <Border Width="230" Height="230" CornerRadius="16" ClipToBounds="True" Background="{DynamicResource Brush.Panel}">
+                            <Border.Effect><DropShadowEffect BlurRadius="22" ShadowDepth="4" Opacity="0.35"/></Border.Effect>
+                            <Grid>
+                                <Image Source="{StaticResource Logo.Icon}" Width="150" Height="150" Opacity="0.85"
+                                       Visibility="{Binding Artwork, Converter={x:Static local:NotNullToVisibility.Inverse}}"/>
+                                <controls:CrossfadeImage Source="{Binding Artwork}" Instant="{Binding ReduceMotion}"/>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding NowTitle}" FontSize="19" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" MaxHeight="54" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding NowArtist}" TextAlignment="Center" Foreground="{DynamicResource Brush.Muted}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding NowAlbum}" TextAlignment="Center" Foreground="{DynamicResource Brush.Muted}" Opacity="0.8" TextTrimming="CharacterEllipsis" Margin="0,0,0,6"/>
+                    <Border Style="{StaticResource Card}" Padding="8,2,8,8">
+                        <TabControl Style="{StaticResource FlatTabs}">
+                            <TabItem Header="{DynamicResource S.Lyrics}">
+                                <Grid>
+                                    <TextBlock Text="{DynamicResource S.NoLyrics}" TextWrapping="Wrap" TextAlignment="Center" Opacity="0.6" Margin="12"
+                                               Visibility="{Binding HasLyrics, Converter={StaticResource InvBoolToVis}}"/>
+                                    <ListBox x:Name="LyricsList" ItemsSource="{Binding LyricLines}" SelectedIndex="{Binding LyricIndex, Mode=OneWay}"
+                                             HorizontalContentAlignment="Stretch" BorderThickness="0" Background="Transparent"
+                                             SelectionChanged="LyricsList_SelectionChanged" MouseDoubleClick="LyricsList_MouseDoubleClick"
+                                             Visibility="{Binding HasLyrics, Converter={StaticResource BoolToVis}}"
+                                             ItemContainerStyle="{StaticResource LyricLineItem}"
+                                             VirtualizingPanel.IsVirtualizing="True" AutomationProperties.Name="{DynamicResource S.Lyrics}">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" TextAlignment="Center" Margin="4,6"/>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Grid>
+                            </TabItem>
+                            <TabItem Header="{DynamicResource S.TabBookmarks}">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Top" Content="{DynamicResource S.Bookmark}" Command="{Binding AddBookmarkCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,6"/>
+                                    <ListBox ItemsSource="{Binding CurrentBookmarks}" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource BookmarkTemplate}" Background="Transparent" BorderThickness="0"/>
+                                </DockPanel>
+                            </TabItem>
+                        </TabControl>
+                    </Border>
+                </DockPanel>
+
+                <!-- Mini-queue drawer (spec 8.2): slides in from the end edge over the content -->
+                <Border x:Name="QueueDrawer" Grid.Column="0" Grid.ColumnSpan="3" HorizontalAlignment="Right" Width="360"
+                        Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
+                        CornerRadius="12" Padding="12" Margin="0,0,0,4" Visibility="Collapsed">
+                    <Border.RenderTransform><TranslateTransform x:Name="DrawerShift"/></Border.RenderTransform>
+                    <Border.Effect><DropShadowEffect BlurRadius="24" ShadowDepth="0" Opacity="0.35"/></Border.Effect>
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding ToggleQueueCommand}" AutomationProperties.Name="{DynamicResource S.Close}">
+                                <Path Data="{StaticResource Icon.Close}" Style="{StaticResource IconStroke}" Width="12" Height="12"/>
+                            </Button>
+                            <TextBlock Text="{DynamicResource S.Queue}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
                         </DockPanel>
-                        <CheckBox Content="{DynamicResource S.AutoResume}" IsChecked="{Binding AutoResumeOnStart}"/>
-                        <CheckBox Content="{DynamicResource S.HistoryEnabled}" IsChecked="{Binding HistoryEnabled}"/>
-                        <CheckBox Content="{DynamicResource S.Recitation}" IsChecked="{Binding RecitationMode}"/>
+                        <Button DockPanel.Dock="Bottom" Content="{DynamicResource S.ClearQueue}" Command="{Binding ClearQueueCommand}" HorizontalAlignment="Right" Margin="0,8,0,0"/>
+                                <ListBox x:Name="QueueList" ItemsSource="{Binding QueueItems}" SelectedIndex="{Binding QueueIndex, Mode=OneWay}"
+                                         VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                         MouseDoubleClick="QueueList_MouseDoubleClick" KeyDown="QueueList_KeyDown"
+                                         AutomationProperties.Name="{DynamicResource S.Queue}">
+                                    <ListBox.ContextMenu>
+                                        <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                            <MenuItem Header="{DynamicResource S.Play}" Command="{Binding PlayQueueItemCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                            <MenuItem Header="{DynamicResource S.MoveUp}" InputGestureText="Alt+↑" Command="{Binding MoveQueueItemUpCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                            <MenuItem Header="{DynamicResource S.MoveDown}" InputGestureText="Alt+↓" Command="{Binding MoveQueueItemDownCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                            <MenuItem Header="{DynamicResource S.Remove}" InputGestureText="Del" Command="{Binding RemoveQueueItemCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                        </ContextMenu>
+                                    </ListBox.ContextMenu>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:QueueRow}">
+                                            <TextBlock x:Name="T" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                    <Setter TargetName="T" Property="FontWeight" Value="Bold"/>
+                                                    <Setter TargetName="T" Property="Foreground" Value="{DynamicResource Brush.Accent}"/>
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                    </DockPanel>
+                </Border>
+            </Grid>
+
+            <!-- Error banner -->
+            <Border Grid.Row="2" Style="{StaticResource ErrorBanner}" Margin="12,8,12,0"
+                    Visibility="{Binding ErrorMessage, Converter={x:Static local:NotNullToVisibility.Instance}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Command="{Binding DismissErrorCommand}" AutomationProperties.Name="{DynamicResource S.Close}">
+                        <Path Data="{StaticResource Icon.Close}" Style="{StaticResource IconStroke}" Width="10" Height="10"/>
+                    </Button>
+                    <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Assertive"/>
+                </DockPanel>
+            </Border>
+
+            <!-- Transport -->
+            <Border Grid.Row="3" x:Name="TransportCard" Style="{StaticResource Card}" Margin="12,10,12,12" Padding="14,8">
+                <Border.RenderTransform><TranslateTransform x:Name="TransportShift"/></Border.RenderTransform>
+                <StackPanel>
+                    <DockPanel FlowDirection="LeftToRight">
+                        <TextBlock DockPanel.Dock="Left" Text="{Binding PositionText}" Width="64" TextAlignment="Center" VerticalAlignment="Center" FlowDirection="LeftToRight"/>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding DurationText}" Width="64" TextAlignment="Center" VerticalAlignment="Center" FlowDirection="LeftToRight"/>
+                        <Grid>
+                            <Border x:Name="ProgressGlow" Height="6" CornerRadius="3" Background="{DynamicResource Brush.Accent}" Opacity="0" IsHitTestVisible="False" Margin="8,0">
+                                <Border.Effect><BlurEffect Radius="8"/></Border.Effect>
+                            </Border>
+                            <Slider x:Name="SeekSlider" Minimum="0" Maximum="{Binding SeekMaximum}" Value="{Binding PositionSeconds}"
+                                    IsMoveToPointEnabled="True" VerticalAlignment="Center" SmallChange="5" LargeChange="30"
+                                    Thumb.DragStarted="SeekSlider_DragStarted" Thumb.DragCompleted="SeekSlider_DragCompleted"
+                                    AutomationProperties.Name="{DynamicResource S.Seek}"/>
+                        </Grid>
+                    </DockPanel>
+                    <Grid Margin="0,4,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <!-- tools (start side) -->
+                        <WrapPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="{DynamicResource S.Speed}" VerticalAlignment="Center" Margin="2,0,4,0"/>
+                            <Slider Width="90" Minimum="0.5" Maximum="2.5" TickFrequency="0.05" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                                    Value="{Binding Speed, Delay=250}" SmallChange="0.05" LargeChange="0.25" AutomationProperties.Name="{DynamicResource S.Speed}"/>
+                            <TextBlock Text="{Binding Speed, StringFormat={}{0:0.00}×}" VerticalAlignment="Center" Width="44" FlowDirection="LeftToRight" Margin="4,0"
+                                       MouseLeftButtonUp="SpeedText_Reset" ToolTip="1.00×"/>
+                            <Button Content="{DynamicResource S.LoopA}" Command="{Binding SetLoopACommand}" Padding="8,4"/>
+                            <Button Content="{DynamicResource S.LoopB}" Command="{Binding SetLoopBCommand}" Padding="8,4"/>
+                            <Button Content="{DynamicResource S.LoopClear}" Command="{Binding ClearLoopCommand}" Padding="8,4" Visibility="{Binding IsLooping, Converter={StaticResource BoolToVis}}"/>
+                            <Button Content="{DynamicResource S.Export}" Command="{Binding ExportClipCommand}" Padding="8,4" Visibility="{Binding IsLooping, Converter={StaticResource BoolToVis}}"/>
+                            <Button Content="{DynamicResource S.CancelExport}" Command="{Binding CancelExportCommand}" Padding="8,4" Visibility="{Binding IsExporting, Converter={StaticResource BoolToVis}}"/>
+                        </WrapPanel>
+                        <!-- transport (center) -->
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0" FlowDirection="LeftToRight">
+                            <Button Style="{StaticResource IconButton}" Command="{Binding PreviousCommand}" ToolTip="{DynamicResource S.Previous}" AutomationProperties.Name="{DynamicResource S.Previous}">
+                                <Path Data="{StaticResource Icon.Previous}" Style="{StaticResource IconFill}"/>
+                            </Button>
+                            <Button Style="{StaticResource IconButton}" Command="{Binding SkipBackCommand}" ToolTip="{DynamicResource S.Back10}" AutomationProperties.Name="{DynamicResource S.Back10}">
+                                <Grid><Path Data="{StaticResource Icon.Back}" Style="{StaticResource IconStroke}" Width="22" Height="22"/><TextBlock Text="10" FontSize="8" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" FlowDirection="LeftToRight"/></Grid>
+                            </Button>
+                            <Button x:Name="PlayButton" Style="{StaticResource PlayButton}" Command="{Binding PlayPauseCommand}" ToolTip="{DynamicResource S.PlayPause}" AutomationProperties.Name="{DynamicResource S.PlayPause}">
+                                <Grid Width="22" Height="22" FlowDirection="LeftToRight">
+                                    <Path x:Name="PlayGlyph" Data="{StaticResource Icon.Play}" Fill="{DynamicResource Brush.OnAccent}" Stretch="Uniform" RenderTransformOrigin="0.5,0.5">
+                                        <Path.RenderTransform><ScaleTransform x:Name="PlayGlyphScale"/></Path.RenderTransform>
+                                    </Path>
+                                    <Path x:Name="PauseGlyph" Data="{StaticResource Icon.Pause}" Fill="{DynamicResource Brush.OnAccent}" Stretch="Uniform" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                                        <Path.RenderTransform><ScaleTransform x:Name="PauseGlyphScale" ScaleX="0.6" ScaleY="0.6"/></Path.RenderTransform>
+                                    </Path>
+                                </Grid>
+                            </Button>
+                            <Button Style="{StaticResource IconButton}" Command="{Binding SkipForwardCommand}" ToolTip="{DynamicResource S.Fwd10}" AutomationProperties.Name="{DynamicResource S.Fwd10}">
+                                <Grid><Path Data="{StaticResource Icon.Forward}" Style="{StaticResource IconStroke}" Width="22" Height="22"/><TextBlock Text="10" FontSize="8" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" FlowDirection="LeftToRight"/></Grid>
+                            </Button>
+                            <Button Style="{StaticResource IconButton}" Command="{Binding NextCommand}" ToolTip="{DynamicResource S.Next}" AutomationProperties.Name="{DynamicResource S.Next}">
+                                <Path Data="{StaticResource Icon.Next}" Style="{StaticResource IconFill}"/>
+                            </Button>
+                            <Button Style="{StaticResource IconButton}" Command="{Binding StopCommand}" ToolTip="{DynamicResource S.Stop}" AutomationProperties.Name="{DynamicResource S.Stop}">
+                                <Path Data="{StaticResource Icon.Stop}" Style="{StaticResource IconFill}" Width="14" Height="14"/>
+                            </Button>
+                        </StackPanel>
+                        <!-- end side: bookmark, EQ, sleep, queue, volume -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button Content="{DynamicResource S.Bookmark}" Command="{Binding AddBookmarkCommand}" Padding="8,4"/>
+                            <ToggleButton x:Name="EqToggle" Content="{DynamicResource S.Equalizer}" Padding="8,4"/>
+                            <ToggleButton x:Name="SleepToggle" Content="{DynamicResource S.Sleep}" Padding="8,4"/>
+                            <ToggleButton Style="{StaticResource IconToggle}" IsChecked="{Binding IsQueueOpen}" ToolTip="{DynamicResource S.Queue}" AutomationProperties.Name="{DynamicResource S.Queue}">
+                                <Path Data="{StaticResource Icon.Queue}" Style="{StaticResource IconStroke}"/>
+                            </ToggleButton>
+                            <ToggleButton Style="{StaticResource IconToggle}" IsChecked="{Binding IsMuted}" ToolTip="{DynamicResource S.Mute}" AutomationProperties.Name="{DynamicResource S.Mute}">
+                                <Path Data="{StaticResource Icon.Volume}" Style="{StaticResource IconStroke}"/>
+                            </ToggleButton>
+                            <Slider Width="100" Minimum="0" Maximum="1" Value="{Binding Volume}" VerticalAlignment="Center" SmallChange="0.05" LargeChange="0.1"
+                                    AutomationProperties.Name="{DynamicResource S.Volume}"/>
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Margin="0,2,0,0" TextElement.Foreground="{DynamicResource Brush.Muted}" TextElement.FontSize="12">
+                        <TextBlock Text="{Binding LoopText}" Margin="0,0,16,0"/>
+                        <TextBlock Text="{Binding SleepText}" Margin="0,0,16,0"/>
+                        <TextBlock Text="{Binding StatusMessage}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Equalizer popup -->
+            <Popup Grid.Row="3" IsOpen="{Binding IsChecked, ElementName=EqToggle}" PlacementTarget="{Binding ElementName=EqToggle}"
+                   Placement="Top" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
+                <Border Style="{StaticResource PopupPanel}">
+                    <StackPanel>
+                        <DockPanel>
+                            <CheckBox DockPanel.Dock="Left" Content="{DynamicResource S.EqEnabled}" IsChecked="{Binding EqEnabled}" VerticalAlignment="Center"/>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="{DynamicResource S.EqPreset.flat}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="flat" Padding="8,2"/>
+                                <Button Content="{DynamicResource S.EqPreset.bass}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="bass" Padding="8,2"/>
+                                <Button Content="{DynamicResource S.EqPreset.treble}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="treble" Padding="8,2"/>
+                                <Button Content="{DynamicResource S.EqPreset.voice}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="voice" Padding="8,2"/>
+                                <Button Content="{DynamicResource S.EqPreset.loudness}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="loudness" Padding="8,2"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding EqBands}" Margin="0,8" FlowDirection="LeftToRight" IsEnabled="{Binding EqEnabled}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:EqBand}">
+                                    <StackPanel Width="44">
+                                        <TextBlock Text="{Binding Gain, StringFormat={}{0:+0;-0;0}}" TextAlignment="Center" FontSize="11"/>
+                                        <Slider Orientation="Vertical" Height="130" Minimum="-12" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True"
+                                                Value="{Binding Gain}" HorizontalAlignment="Center" AutomationProperties.Name="{Binding Label}"/>
+                                        <TextBlock Text="{Binding Label}" TextAlignment="Center" FontSize="11"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <CheckBox Content="{DynamicResource S.Normalize}" IsChecked="{Binding NormalizationEnabled}"/>
+                        <DockPanel Margin="0,6,0,0">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding CrossfadeSeconds, StringFormat={}{0:0}}" Width="24" TextAlignment="Center"/>
+                            <TextBlock Text="{DynamicResource S.Crossfade}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <Slider Minimum="0" Maximum="6" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding CrossfadeSeconds}"
+                                    IsEnabled="{Binding RecitationMode, Converter={x:Static local:InverseBool.Instance}}" AutomationProperties.Name="{DynamicResource S.Crossfade}"/>
+                        </DockPanel>
+                        <CheckBox Content="{DynamicResource S.Recitation}" IsChecked="{Binding RecitationMode}" Margin="0,6,0,0"/>
                     </StackPanel>
                 </Border>
             </Popup>
-            <TextBox x:Name="SearchBox" Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}" Margin="12,0" MinWidth="180"
-                     VerticalContentAlignment="Center" AutomationProperties.Name="{DynamicResource S.Search}"
-                     ToolTip="{DynamicResource S.Search}"/>
-        </DockPanel>
 
-        <!-- Content -->
-        <Grid Grid.Row="1" Margin="10,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MinWidth="420"/>
-                <ColumnDefinition Width="6"/>
-                <ColumnDefinition Width="360" MinWidth="260"/>
-            </Grid.ColumnDefinitions>
-
-            <TabControl Grid.Column="0" Style="{StaticResource FlatTabs}">
-                <!-- Library -->
-                <TabItem Header="{DynamicResource S.TabLibrary}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="210"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <DockPanel Margin="0,0,8,0">
-                            <ComboBox DockPanel.Dock="Top" SelectedIndex="{Binding BrowseModeIndex}" Margin="0,0,0,6">
-                                <ComboBoxItem Content="{DynamicResource S.BrowseAll}"/>
-                                <ComboBoxItem Content="{DynamicResource S.BrowseArtists}"/>
-                                <ComboBoxItem Content="{DynamicResource S.BrowseAlbums}"/>
-                                <ComboBoxItem Content="{DynamicResource S.BrowseFolders}"/>
-                            </ComboBox>
-                            <TextBlock DockPanel.Dock="Bottom" Text="{Binding ScanStatus}" TextWrapping="Wrap" Opacity="0.75" Margin="0,6,0,0"/>
-                            <ListBox ItemsSource="{Binding BrowseKeys}" SelectedItem="{Binding SelectedBrowseKey}"
-                                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"/>
-                        </DockPanel>
-                        <ListView x:Name="LibraryList" Grid.Column="1" ItemsSource="{Binding Tracks}"
-                                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
-                                  VirtualizingPanel.ScrollUnit="Item"
-                                  MouseDoubleClick="LibraryList_MouseDoubleClick" KeyDown="LibraryList_KeyDown"
-                                  AutomationProperties.Name="{DynamicResource S.TabLibrary}">
-                            <ListView.ContextMenu>
-                                <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                                    <MenuItem Header="{DynamicResource S.Play}" Command="{Binding PlayTrackCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                    <MenuItem Header="{DynamicResource S.AddToQueue}" Command="{Binding AddToQueueCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                    <MenuItem Header="{DynamicResource S.Reveal}" Command="{Binding RevealCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                    <Separator/>
-                                    <MenuItem Header="{DynamicResource S.RemoveFromLibrary}" Command="{Binding RemoveFromLibraryCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                </ContextMenu>
-                            </ListView.ContextMenu>
-                            <ListView.ItemContainerStyle>
-                                <Style TargetType="ListViewItem">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsAvailable}" Value="False">
-                                            <Setter Property="Opacity" Value="0.45"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </ListView.ItemContainerStyle>
-                            <ListView.View>
-                                <GridView>
-                                    <GridViewColumn Header="{DynamicResource S.ColTitle}" Width="300" DisplayMemberBinding="{Binding Title}"/>
-                                    <GridViewColumn Header="{DynamicResource S.ColArtist}" Width="170" DisplayMemberBinding="{Binding Artist}"/>
-                                    <GridViewColumn Header="{DynamicResource S.ColAlbum}" Width="160" DisplayMemberBinding="{Binding Album}"/>
-                                    <GridViewColumn Header="{DynamicResource S.ColDuration}" Width="80">
-                                        <GridViewColumn.CellTemplate>
-                                            <DataTemplate><TextBlock Text="{Binding Duration, Converter={StaticResource Duration}}" FlowDirection="LeftToRight"/></DataTemplate>
-                                        </GridViewColumn.CellTemplate>
-                                    </GridViewColumn>
-                                </GridView>
-                            </ListView.View>
-                        </ListView>
-                    </Grid>
-                </TabItem>
-
-                <!-- Playlists -->
-                <TabItem Header="{DynamicResource S.TabPlaylists}">
-                    <DockPanel>
-                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                            <Button DockPanel.Dock="Right" Content="{DynamicResource S.SaveQueue}" Command="{Binding SaveQueueAsPlaylistCommand}"/>
-                            <TextBox Text="{Binding NewPlaylistName, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"
-                                     AutomationProperties.Name="{DynamicResource S.PlaylistName}" ToolTip="{DynamicResource S.PlaylistName}"/>
-                        </DockPanel>
-                        <ListBox ItemsSource="{Binding Playlists}" HorizontalContentAlignment="Stretch" VirtualizingPanel.IsVirtualizing="True">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate DataType="{x:Type vm:PlaylistRow}">
-                                    <DockPanel>
-                                        <Button DockPanel.Dock="Right" Content="{DynamicResource S.Delete}" Command="{Binding DataContext.DeletePlaylistCommand, ElementName=Root}" CommandParameter="{Binding}"/>
-                                        <Button DockPanel.Dock="Right" Content="{DynamicResource S.AppendPlaylist}" Command="{Binding DataContext.AppendPlaylistCommand, ElementName=Root}" CommandParameter="{Binding}"/>
-                                        <Button DockPanel.Dock="Right" Content="{DynamicResource S.LoadPlaylist}" Command="{Binding DataContext.PlayPlaylistCommand, ElementName=Root}" CommandParameter="{Binding}"/>
-                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Playlist.Count}" Opacity="0.7" Margin="8,0" VerticalAlignment="Center"/>
-                                        <TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}" Style="{StaticResource InlineEdit}"/>
-                                    </DockPanel>
+            <!-- Sleep timer popup -->
+            <Popup Grid.Row="3" IsOpen="{Binding IsChecked, ElementName=SleepToggle}" PlacementTarget="{Binding ElementName=SleepToggle}"
+                   Placement="Top" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
+                <Border Style="{StaticResource PopupPanel}">
+                    <StackPanel>
+                        <ItemsControl ItemsSource="{x:Static vm:MainViewModel.SleepPresets}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Command="{Binding DataContext.StartSleepCommand, ElementName=Root}" CommandParameter="{Binding}">
+                                        <TextBlock><Run Text="{Binding Mode=OneWay}"/> <Run Text="{DynamicResource S.Minutes}"/></TextBlock>
+                                    </Button>
                                 </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                    </DockPanel>
-                </TabItem>
-
-                <!-- History -->
-                <TabItem Header="{DynamicResource S.TabHistory}">
-                    <DockPanel>
-                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-                            <Button DockPanel.Dock="Right" Content="{DynamicResource S.ClearHistory}" Command="{Binding ClearHistoryCommand}"/>
-                            <CheckBox Content="{DynamicResource S.HistoryEnabled}" IsChecked="{Binding HistoryEnabled}" VerticalAlignment="Center"/>
-                        </DockPanel>
-                        <ListView x:Name="HistoryList" ItemsSource="{Binding History}" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
-                                  MouseDoubleClick="HistoryList_MouseDoubleClick">
-                            <ListView.ContextMenu>
-                                <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                                    <MenuItem Header="{DynamicResource S.Play}" Command="{Binding PlayHistoryCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                    <MenuItem Header="{DynamicResource S.Delete}" Command="{Binding DeleteHistoryCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                </ContextMenu>
-                            </ListView.ContextMenu>
-                            <ListView.View>
-                                <GridView>
-                                    <GridViewColumn Header="{DynamicResource S.ColTitle}" Width="340" DisplayMemberBinding="{Binding Title}"/>
-                                    <GridViewColumn Header="{DynamicResource S.ColPlayed}" Width="150">
-                                        <GridViewColumn.CellTemplate>
-                                            <DataTemplate><TextBlock Text="{Binding PlayedUtc, Converter={StaticResource LocalTime}}" FlowDirection="LeftToRight"/></DataTemplate>
-                                        </GridViewColumn.CellTemplate>
-                                    </GridViewColumn>
-                                    <GridViewColumn Header="{DynamicResource S.ColPosition}" Width="90">
-                                        <GridViewColumn.CellTemplate>
-                                            <DataTemplate><TextBlock Text="{Binding Position, Converter={StaticResource Duration}}" FlowDirection="LeftToRight"/></DataTemplate>
-                                        </GridViewColumn.CellTemplate>
-                                    </GridViewColumn>
-                                </GridView>
-                            </ListView.View>
-                        </ListView>
-                    </DockPanel>
-                </TabItem>
-
-                <!-- All bookmarks -->
-                <TabItem Header="{DynamicResource S.TabBookmarks}">
-                    <ListBox ItemsSource="{Binding AllBookmarks}" HorizontalContentAlignment="Stretch" VirtualizingPanel.IsVirtualizing="True"
-                             ItemTemplate="{StaticResource BookmarkTemplate}"/>
-                </TabItem>
-            </TabControl>
-
-            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent"/>
-
-            <!-- Now playing -->
-            <DockPanel Grid.Column="2">
-                <Border DockPanel.Dock="Top" Width="220" Height="220" CornerRadius="10" Background="{StaticResource Brush.Panel}" ClipToBounds="True" Margin="0,4,0,8">
-                    <Grid>
-                        <TextBlock Text="س" FontSize="110" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.25"
-                                   Visibility="{Binding Artwork, Converter={x:Static local:NotNullToVisibility.Inverse}}"/>
-                        <Image Source="{Binding Artwork}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
-                    </Grid>
-                </Border>
-                <TextBlock DockPanel.Dock="Top" Text="{Binding NowTitle}" FontSize="17" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" MaxHeight="48" TextTrimming="CharacterEllipsis"/>
-                <TextBlock DockPanel.Dock="Top" Text="{Binding NowArtist}" TextAlignment="Center" Opacity="0.8" TextTrimming="CharacterEllipsis"/>
-                <TextBlock DockPanel.Dock="Top" Text="{Binding NowAlbum}" TextAlignment="Center" Opacity="0.6" TextTrimming="CharacterEllipsis" Margin="0,0,0,6"/>
-                <TabControl Style="{StaticResource FlatTabs}">
-                    <TabItem Header="{DynamicResource S.Lyrics}">
-                        <Grid>
-                            <TextBlock Text="{DynamicResource S.NoLyrics}" TextWrapping="Wrap" TextAlignment="Center" Opacity="0.6" Margin="12"
-                                       Visibility="{Binding HasLyrics, Converter={StaticResource InvBoolToVis}}"/>
-                            <ListBox x:Name="LyricsList" ItemsSource="{Binding LyricLines}" SelectedIndex="{Binding LyricIndex, Mode=OneWay}"
-                                     HorizontalContentAlignment="Stretch" BorderThickness="0" Background="Transparent"
-                                     SelectionChanged="LyricsList_SelectionChanged" MouseDoubleClick="LyricsList_MouseDoubleClick"
-                                     Visibility="{Binding HasLyrics, Converter={StaticResource BoolToVis}}"
-                                     ItemContainerStyle="{StaticResource LyricLineItem}"
-                                     VirtualizingPanel.IsVirtualizing="True" AutomationProperties.Name="{DynamicResource S.Lyrics}">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" TextAlignment="Center" Margin="4,6"/>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                        </Grid>
-                    </TabItem>
-                    <TabItem Header="{DynamicResource S.Queue}">
-                        <DockPanel>
-                            <Button DockPanel.Dock="Bottom" Content="{DynamicResource S.ClearQueue}" Command="{Binding ClearQueueCommand}" HorizontalAlignment="Right" Margin="0,6,0,0"/>
-                            <ListBox x:Name="QueueList" ItemsSource="{Binding QueueItems}" SelectedIndex="{Binding QueueIndex, Mode=OneWay}"
-                                     VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
-                                     MouseDoubleClick="QueueList_MouseDoubleClick" KeyDown="QueueList_KeyDown"
-                                     AutomationProperties.Name="{DynamicResource S.Queue}">
-                                <ListBox.ContextMenu>
-                                    <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                                        <MenuItem Header="{DynamicResource S.Play}" Command="{Binding PlayQueueItemCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                        <MenuItem Header="{DynamicResource S.MoveUp}" InputGestureText="Alt+↑" Command="{Binding MoveQueueItemUpCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                        <MenuItem Header="{DynamicResource S.MoveDown}" InputGestureText="Alt+↓" Command="{Binding MoveQueueItemDownCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                        <MenuItem Header="{DynamicResource S.Remove}" InputGestureText="Del" Command="{Binding RemoveQueueItemCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                    </ContextMenu>
-                                </ListBox.ContextMenu>
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type vm:QueueRow}">
-                                        <TextBlock x:Name="T" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
-                                        <DataTemplate.Triggers>
-                                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                                <Setter TargetName="T" Property="FontWeight" Value="Bold"/>
-                                                <Setter TargetName="T" Property="Foreground" Value="{StaticResource Brush.Accent}"/>
-                                            </DataTrigger>
-                                        </DataTemplate.Triggers>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                        </DockPanel>
-                    </TabItem>
-                    <TabItem Header="{DynamicResource S.TabBookmarks}">
-                        <DockPanel>
-                            <Button DockPanel.Dock="Top" Content="{DynamicResource S.Bookmark}" Command="{Binding AddBookmarkCommand}" HorizontalAlignment="Stretch" Margin="0,0,0,6"/>
-                            <ListBox ItemsSource="{Binding CurrentBookmarks}" HorizontalContentAlignment="Stretch" ItemTemplate="{StaticResource BookmarkTemplate}"/>
-                        </DockPanel>
-                    </TabItem>
-                </TabControl>
-            </DockPanel>
-        </Grid>
-
-        <!-- Error banner -->
-        <Border Grid.Row="2" Style="{StaticResource ErrorBanner}" Margin="10,6,10,0"
-                Visibility="{Binding ErrorMessage, Converter={x:Static local:NotNullToVisibility.Instance}}">
-            <DockPanel>
-                <Button DockPanel.Dock="Right" Content="✕" Command="{Binding DismissErrorCommand}" Padding="8,0" AutomationProperties.Name="Dismiss"/>
-                <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Assertive"/>
-            </DockPanel>
-        </Border>
-
-        <!-- Transport -->
-        <Border Grid.Row="3" Background="{StaticResource Brush.Panel}" Padding="12,8" Margin="0,8,0,0">
-            <StackPanel>
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Left" Text="{Binding PositionText}" Width="64" TextAlignment="Center" VerticalAlignment="Center" FlowDirection="LeftToRight"/>
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding DurationText}" Width="64" TextAlignment="Center" VerticalAlignment="Center" FlowDirection="LeftToRight"/>
-                    <Slider x:Name="SeekSlider" Minimum="0" Maximum="{Binding DurationSeconds}" Value="{Binding PositionSeconds}"
-                            IsMoveToPointEnabled="True" VerticalAlignment="Center" SmallChange="5" LargeChange="30"
-                            Thumb.DragStarted="SeekSlider_DragStarted" Thumb.DragCompleted="SeekSlider_DragCompleted"
-                            AutomationProperties.Name="{DynamicResource S.Seek}"/>
-                </DockPanel>
-                <DockPanel Margin="0,6,0,0">
-                    <!-- volume (end side) -->
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <ToggleButton Content="{DynamicResource S.Mute}" IsChecked="{Binding IsMuted}"/>
-                        <Slider Width="110" Minimum="0" Maximum="1" Value="{Binding Volume}" VerticalAlignment="Center" SmallChange="0.05" LargeChange="0.1"
-                                AutomationProperties.Name="{DynamicResource S.Volume}"/>
-                    </StackPanel>
-                    <!-- transport (start side) -->
-                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-                        <Button Content="{DynamicResource S.Previous}" Command="{Binding PreviousCommand}"/>
-                        <Button Content="{DynamicResource S.Back10}" Command="{Binding SkipBackCommand}"/>
-                        <Button Content="{DynamicResource S.PlayPause}" Command="{Binding PlayPauseCommand}" Style="{StaticResource AccentButton}" MinWidth="130"/>
-                        <Button Content="{DynamicResource S.Fwd10}" Command="{Binding SkipForwardCommand}"/>
-                        <Button Content="{DynamicResource S.Next}" Command="{Binding NextCommand}"/>
-                        <Button Content="{DynamicResource S.Stop}" Command="{Binding StopCommand}"/>
-                    </StackPanel>
-                    <!-- tools -->
-                    <WrapPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <TextBlock Text="{DynamicResource S.Speed}" VerticalAlignment="Center" Margin="8,0,4,0"/>
-                        <Slider Width="100" Minimum="0.5" Maximum="2.5" TickFrequency="0.05" IsSnapToTickEnabled="True" VerticalAlignment="Center"
-                                Value="{Binding Speed, Delay=250}" SmallChange="0.05" LargeChange="0.25" AutomationProperties.Name="{DynamicResource S.Speed}"/>
-                        <TextBlock Text="{Binding Speed, StringFormat={}{0:0.00}×}" VerticalAlignment="Center" Width="44" FlowDirection="LeftToRight" Margin="4,0"
-                                   MouseLeftButtonUp="SpeedText_Reset" ToolTip="1.00×"/>
-                        <Button Content="{DynamicResource S.LoopA}" Command="{Binding SetLoopACommand}"/>
-                        <Button Content="{DynamicResource S.LoopB}" Command="{Binding SetLoopBCommand}"/>
-                        <Button Content="{DynamicResource S.LoopClear}" Command="{Binding ClearLoopCommand}" Visibility="{Binding IsLooping, Converter={StaticResource BoolToVis}}"/>
-                        <Button Content="{DynamicResource S.Export}" Command="{Binding ExportClipCommand}" Visibility="{Binding IsLooping, Converter={StaticResource BoolToVis}}"/>
-                        <Button Content="{DynamicResource S.CancelExport}" Command="{Binding CancelExportCommand}" Visibility="{Binding IsExporting, Converter={StaticResource BoolToVis}}"/>
-                        <ToggleButton x:Name="EqToggle" Content="{DynamicResource S.Equalizer}"/>
-                        <ToggleButton x:Name="SleepToggle" Content="{DynamicResource S.Sleep}"/>
-                    </WrapPanel>
-                </DockPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,4,0,0" TextElement.Foreground="{StaticResource Brush.Muted}">
-                    <TextBlock Text="{Binding LoopText}" Margin="0,0,16,0"/>
-                    <TextBlock Text="{Binding SleepText}" Margin="0,0,16,0"/>
-                    <TextBlock Text="{Binding StatusMessage}"/>
-                </StackPanel>
-            </StackPanel>
-        </Border>
-
-        <!-- Equalizer popup -->
-        <Popup Grid.Row="3" IsOpen="{Binding IsChecked, ElementName=EqToggle}" PlacementTarget="{Binding ElementName=EqToggle}"
-               Placement="Top" StaysOpen="False" AllowsTransparency="True">
-            <Border Style="{StaticResource PopupPanel}">
-                <StackPanel>
-                    <DockPanel>
-                        <CheckBox DockPanel.Dock="Left" Content="{DynamicResource S.EqEnabled}" IsChecked="{Binding EqEnabled}" VerticalAlignment="Center"/>
-<StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <Button Content="{DynamicResource S.EqPreset.flat}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="flat" Padding="8,2"/>
-                            <Button Content="{DynamicResource S.EqPreset.bass}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="bass" Padding="8,2"/>
-                            <Button Content="{DynamicResource S.EqPreset.treble}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="treble" Padding="8,2"/>
-                            <Button Content="{DynamicResource S.EqPreset.voice}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="voice" Padding="8,2"/>
-                            <Button Content="{DynamicResource S.EqPreset.loudness}" Command="{Binding ApplyEqPresetCommand}" CommandParameter="loudness" Padding="8,2"/>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <Button Content="{DynamicResource S.SleepEndOfTrack}" Command="{Binding SleepAtEndOfTrackCommand}"/>
+                            <Button Content="{DynamicResource S.SleepCancel}" Command="{Binding CancelSleepCommand}"/>
                         </StackPanel>
-                    </DockPanel>
-                    <ItemsControl ItemsSource="{Binding EqBands}" Margin="0,8" FlowDirection="LeftToRight" IsEnabled="{Binding EqEnabled}">
-                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="{x:Type vm:EqBand}">
-                                <StackPanel Width="44">
-                                    <TextBlock Text="{Binding Gain, StringFormat={}{0:+0;-0;0}}" TextAlignment="Center" FontSize="11"/>
-                                    <Slider Orientation="Vertical" Height="130" Minimum="-12" Maximum="12" TickFrequency="1" IsSnapToTickEnabled="True"
-                                            Value="{Binding Gain}" HorizontalAlignment="Center" AutomationProperties.Name="{Binding Label}"/>
-                                    <TextBlock Text="{Binding Label}" TextAlignment="Center" FontSize="11"/>
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <CheckBox Content="{DynamicResource S.Normalize}" IsChecked="{Binding NormalizationEnabled}"/>
-                    <DockPanel Margin="0,6,0,0">
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding CrossfadeSeconds, StringFormat={}{0:0}}" Width="24" TextAlignment="Center"/>
-                        <TextBlock Text="{DynamicResource S.Crossfade}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                        <Slider Minimum="0" Maximum="6" TickFrequency="1" IsSnapToTickEnabled="True" Value="{Binding CrossfadeSeconds}"
-                                IsEnabled="{Binding RecitationMode, Converter={x:Static local:InverseBool.Instance}}" AutomationProperties.Name="{DynamicResource S.Crossfade}"/>
-                    </DockPanel>
-                    <CheckBox Content="{DynamicResource S.Recitation}" IsChecked="{Binding RecitationMode}" Margin="0,6,0,0"/>
-                </StackPanel>
-            </Border>
-        </Popup>
-
-        <!-- Sleep timer popup -->
-        <Popup Grid.Row="3" IsOpen="{Binding IsChecked, ElementName=SleepToggle}" PlacementTarget="{Binding ElementName=SleepToggle}"
-               Placement="Top" StaysOpen="False" AllowsTransparency="True">
-            <Border Style="{StaticResource PopupPanel}">
-                <StackPanel>
-                    <ItemsControl ItemsSource="{x:Static vm:MainViewModel.SleepPresets}">
-                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Button Command="{Binding DataContext.StartSleepCommand, ElementName=Root}" CommandParameter="{Binding}">
-                                    <TextBlock><Run Text="{Binding Mode=OneWay}"/> <Run Text="{DynamicResource S.Minutes}"/></TextBlock>
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                        <Button Content="{DynamicResource S.SleepEndOfTrack}" Command="{Binding SleepAtEndOfTrackCommand}"/>
-                        <Button Content="{DynamicResource S.SleepCancel}" Command="{Binding CancelSleepCommand}"/>
+                        <TextBlock Text="{Binding SleepText}" Margin="0,6,0,0"/>
                     </StackPanel>
-                    <TextBlock Text="{Binding SleepText}" Margin="0,6,0,0"/>
-                </StackPanel>
-            </Border>
-        </Popup>
+                </Border>
+            </Popup>
+        </Grid>
     </Grid>
 </Window>

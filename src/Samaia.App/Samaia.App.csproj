@@ -7,7 +7,16 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>Samaia</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Brand\Samaia.ico</ApplicationIcon>
+    <!-- Fluent ThemeMode is flagged experimental in .NET 10 (WPF0001); used deliberately and verified in M3. -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\Brand\Samaia.ico" />
+    <Resource Include="Assets\Fonts\*.ttf" />
+    <!-- Samaia applies its own DWM backdrop per theme (ThemeManager), so Fluent's automatic Mica is switched off. -->
+    <RuntimeHostConfigurationOption Include="Switch.System.Windows.Appearance.DisableFluentThemeWindowBackdrop" Value="true" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Samaia.Core\Samaia.Core.csproj" />
     <ProjectReference Include="..\Samaia.Audio\Samaia.Audio.csproj" />

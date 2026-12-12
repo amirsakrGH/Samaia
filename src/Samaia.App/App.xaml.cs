@@ -27,6 +27,7 @@ public partial class App : Application
     SingleInstance? _instance;
     ServiceProvider? _services;
     MainViewModel? _vm;
+    Samaia.App.Floating.WindowManager? _windows;
     bool _shuttingDown;
 
     static string DataDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Samaia");
@@ -36,6 +37,7 @@ public partial class App : Application
         base.OnStartup(e);
         ConfigureLogging();
         Loc.Apply(Samaia.Core.Models.AppLanguage.Arabic); // replaced by the saved language once settings load
+        Samaia.App.Theming.ThemeManager.Apply(Samaia.Core.Models.AppTheme.Dark); // replaced by the saved theme once settings load
 
         var files = e.Args.Select(a => PathValidator.TryNormalizeAudioFile(ResolveArg(a), out var full) ? full : null).OfType<string>().ToList();
 
@@ -73,6 +75,7 @@ public partial class App : Application
         {
             _vm = _services.GetRequiredService<MainViewModel>();
             window = new MainWindow(_vm);
+            _windows = new Samaia.App.Floating.WindowManager(window, _vm);
         }
         catch (Exception ex)
         {
@@ -115,6 +118,9 @@ public partial class App : Application
         _shuttingDown = true;
         try { await _vm.ShutdownAsync().WaitAsync(TimeSpan.FromSeconds(3)); }
         catch (Exception ex) { Log.Warning(ex, "Saving session on exit failed"); }
+        _windows?.Dispose(); // hotkeys unregistered, floating windows closed
+        try { await ((MainWindow)sender!).PlayExitAnimationAsync(); }
+        catch (Exception ex) { Log.Debug(ex, "Exit animation skipped"); }
         ((Window)sender!).Close();
     }
 
@@ -179,6 +185,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _windows?.Dispose();
         _vm?.Dispose();
         _services?.Dispose(); // disposes the engine, device service
         _instance?.Dispose();

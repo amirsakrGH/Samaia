@@ -1,0 +1,104 @@
+<!-- Mode A — Floating Glass Card (spec 9.1). Layered window (ADR-001): app-rendered glass from the blurred cover art,
+     so Ghost click-through works. Never activates; hover reveals controls; the wheel changes volume. -->
+<Window x:Class="Samaia.App.Floating.MiniPlayerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Samaia.App.Controls"
+        xmlns:local="clr-namespace:Samaia.App"
+        Title="{DynamicResource S.MiniPlayer}" Width="340" Height="170"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize"
+        ShowInTaskbar="False" ShowActivated="False" Focusable="False"
+        FontFamily="{DynamicResource Font.UI}" FlowDirection="{Binding FlowDirection}"
+        Icon="../Assets/Brand/Samaia.ico">
+    <Grid x:Name="Card" Margin="6" MouseLeftButtonDown="Card_MouseLeftButtonDown" MouseWheel="Card_MouseWheel"
+          MouseEnter="Card_MouseEnter" MouseLeave="Card_MouseLeave" RenderTransformOrigin="0.5,0.5">
+        <Grid.RenderTransform><ScaleTransform x:Name="CardScale"/></Grid.RenderTransform>
+        <Grid.Effect><DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.45"/></Grid.Effect>
+        <Border x:Name="Surface" CornerRadius="16" Background="{StaticResource Logo.Background}" ClipToBounds="True">
+            <Grid>
+                <controls:CrossfadeImage Source="{Binding Artwork}" Instant="{Binding ReduceMotion}" Margin="-30" Opacity="0.9">
+                    <controls:CrossfadeImage.Effect><BlurEffect Radius="28" RenderingBias="Performance"/></controls:CrossfadeImage.Effect>
+                </controls:CrossfadeImage>
+                <controls:Starfield x:Name="Stars" StarBrush="White" Opacity="0.55"/>
+                <Border>
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#330A0E1A" Offset="0"/>
+                            <GradientStop Color="#D90A0E1A" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- at rest: artwork, short text, thin accent progress -->
+        <Grid Margin="12,12,12,10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Border x:Name="Art" Width="{Binding ActualHeight, RelativeSource={RelativeSource Self}}" CornerRadius="10" ClipToBounds="True" Margin="0,0,12,8"
+                    Background="#33FFFFFF">
+                <Grid>
+                    <Image Source="{StaticResource Logo.Icon}" Margin="8" Visibility="{Binding Artwork, Converter={x:Static local:NotNullToVisibility.Inverse}}"/>
+                    <controls:CrossfadeImage Source="{Binding Artwork}" Instant="{Binding ReduceMotion}"/>
+                </Grid>
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" TextElement.Foreground="White">
+                <TextBlock Text="{Binding NowTitle}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" MaxHeight="44"/>
+                <TextBlock Text="{Binding NowArtist}" Opacity="0.75" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+            </StackPanel>
+            <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource ThinProgress}" Minimum="0" Maximum="{Binding DurationSeconds}"
+                         Value="{Binding PositionSeconds, Mode=OneWay}" FlowDirection="LeftToRight" IsHitTestVisible="False"/>
+        </Grid>
+
+        <!-- ghost badge -->
+        <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10" Padding="6,3" CornerRadius="8" Background="#99000000"
+                Visibility="{Binding IsGhost, Converter={StaticResource BoolToVisibility}}">
+            <Path Data="{StaticResource Icon.Ghost}" Stroke="White" StrokeThickness="1.6" Width="16" Height="16" Stretch="Uniform"/>
+        </Border>
+
+        <!-- hover controls: hit-testable only while shown, so hidden buttons never catch clicks -->
+        <Grid x:Name="HoverLayer" Opacity="0" IsHitTestVisible="False">
+            <Border CornerRadius="16" Background="#80070A12"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="6" TextElement.Foreground="White">
+                <ToggleButton Style="{StaticResource IconToggle}" Foreground="White" IsChecked="{Binding AlwaysOnTop}" ToolTip="{DynamicResource S.AlwaysOnTop}" AutomationProperties.Name="{DynamicResource S.AlwaysOnTop}">
+                    <Path Data="{StaticResource Icon.Pin}" Style="{StaticResource IconStroke}" Width="14" Height="14"/>
+                </ToggleButton>
+                <Button x:Name="MonitorButton" Style="{StaticResource IconButton}" Foreground="White" Click="MonitorButton_Click" ToolTip="{DynamicResource S.MoveToMonitor}" AutomationProperties.Name="{DynamicResource S.MoveToMonitor}">
+                    <Path Data="{StaticResource Icon.Monitor}" Style="{StaticResource IconStroke}" Width="14" Height="14"/>
+                </Button>
+                <Button Style="{StaticResource IconButton}" Foreground="White" Command="{Binding ShowFullCommand}" ToolTip="{DynamicResource S.FullPlayer}" AutomationProperties.Name="{DynamicResource S.FullPlayer}">
+                    <Path Data="{StaticResource Icon.Expand}" Style="{StaticResource IconStroke}" Width="14" Height="14"/>
+                </Button>
+                <Button Style="{StaticResource IconButton}" Foreground="White" Command="{Binding CloseFloatingCommand}" ToolTip="{DynamicResource S.Close}" AutomationProperties.Name="{DynamicResource S.Close}">
+                    <Path Data="{StaticResource Icon.Close}" Style="{StaticResource IconStroke}" Width="12" Height="12"/>
+                </Button>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,18,0,0">
+                <Button Style="{StaticResource IconButton}" Foreground="White" Command="{Binding PreviousCommand}" AutomationProperties.Name="{DynamicResource S.Previous}">
+                    <Path Data="{StaticResource Icon.Previous}" Style="{StaticResource IconFill}" Width="20" Height="20"/>
+                </Button>
+                <Button Style="{StaticResource IconButton}" Foreground="White" Command="{Binding PlayPauseCommand}" Margin="10,0" AutomationProperties.Name="{DynamicResource S.PlayPause}">
+                    <Grid Width="30" Height="30" FlowDirection="LeftToRight">
+                        <Path Data="{StaticResource Icon.Play}" Fill="White" Stretch="Uniform" Visibility="{Binding IsPlaying, Converter={x:Static local:InverseBoolToVisibility.Instance}}"/>
+                        <Path Data="{StaticResource Icon.Pause}" Fill="White" Stretch="Uniform" Visibility="{Binding IsPlaying, Converter={StaticResource BoolToVisibility}}"/>
+                    </Grid>
+                </Button>
+                <Button Style="{StaticResource IconButton}" Foreground="White" Command="{Binding NextCommand}" AutomationProperties.Name="{DynamicResource S.Next}">
+                    <Path Data="{StaticResource Icon.Next}" Style="{StaticResource IconFill}" Width="20" Height="20"/>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- wheel-volume OSD -->
+        <Border x:Name="Osd" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,18" Padding="10,3" CornerRadius="10"
+                Background="#CC000000" Opacity="0" IsHitTestVisible="False">
+            <TextBlock Text="{Binding VolumeOsd}" Foreground="White" FontWeight="SemiBold" FlowDirection="LeftToRight"/>
+        </Border>
+    </Grid>
+</Window>

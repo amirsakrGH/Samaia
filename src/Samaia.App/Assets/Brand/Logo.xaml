@@ -1,0 +1,48 @@
+<!-- Samaia brand mark (original artwork): crescent, four-point star, and a short sound wave.
+     Source vector for the in-app logo and for Samaia.ico (rendered by tools/brand/render_icon.cs). 256×256 design grid. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <CombinedGeometry x:Key="Logo.Crescent" GeometryCombineMode="Exclude">
+        <CombinedGeometry.Geometry1><EllipseGeometry Center="116,128" RadiusX="82" RadiusY="82"/></CombinedGeometry.Geometry1>
+        <CombinedGeometry.Geometry2><EllipseGeometry Center="152,102" RadiusX="70" RadiusY="70"/></CombinedGeometry.Geometry2>
+    </CombinedGeometry>
+    <Geometry x:Key="Logo.Star">M 184,46 Q 188,70 212,74 Q 188,78 184,102 Q 180,78 156,74 Q 180,70 184,46 Z</Geometry>
+    <Geometry x:Key="Logo.Wave">M 176,170 L 176,186 M 190,158 L 190,198 M 204,148 L 204,208 M 218,162 L 218,194 M 232,172 L 232,184</Geometry>
+
+    <LinearGradientBrush x:Key="Logo.Background" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#FF101A3C" Offset="0"/>
+        <GradientStop Color="#FF2B4CA3" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- Full app icon (taskbar, window, tray, exe). -->
+    <DrawingImage x:Key="Logo.Icon">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="{StaticResource Logo.Background}" Geometry="M 56,0 H 200 A 56,56 0 0 1 256,56 V 200 A 56,56 0 0 1 200,256 H 56 A 56,56 0 0 1 0,200 V 56 A 56,56 0 0 1 56,0 Z"/>
+                <GeometryDrawing Brush="#FFF4F6FF" Geometry="{StaticResource Logo.Crescent}"/>
+                <GeometryDrawing Brush="#FFF6CF72" Geometry="{StaticResource Logo.Star}"/>
+                <GeometryDrawing Geometry="{StaticResource Logo.Wave}">
+                    <GeometryDrawing.Pen><Pen Brush="#FF9DBBFF" Thickness="9" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
+    <!-- 16–24 px: the wave turns to noise, so the small icon is crescent + a larger star only. -->
+    <DrawingImage x:Key="Logo.IconSmall">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="{StaticResource Logo.Background}" Geometry="M 48,0 H 208 A 48,48 0 0 1 256,48 V 208 A 48,48 0 0 1 208,256 H 48 A 48,48 0 0 1 0,208 V 48 A 48,48 0 0 1 48,0 Z"/>
+                <GeometryDrawing Brush="#FFF4F6FF">
+                    <GeometryDrawing.Geometry>
+                        <CombinedGeometry GeometryCombineMode="Exclude">
+                            <CombinedGeometry.Geometry1><EllipseGeometry Center="118,132" RadiusX="96" RadiusY="96"/></CombinedGeometry.Geometry1>
+                            <CombinedGeometry.Geometry2><EllipseGeometry Center="162,100" RadiusX="80" RadiusY="80"/></CombinedGeometry.Geometry2>
+                        </CombinedGeometry>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#FFF6CF72" Geometry="M 196,30 Q 202,66 236,72 Q 202,78 196,114 Q 190,78 156,72 Q 190,66 196,30 Z"/>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+</ResourceDictionary>

@@ -54,6 +54,12 @@ internal static partial class NativeMethods
     [LibraryImport("user32.dll")]
     public static partial nint WindowFromPoint(POINT p);
 
+    [LibraryImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool GetWindowRect(nint hwnd, out RECT rect);
+
+    public const int SPI_SETWORKAREA = 0x002F;
+
     [LibraryImport("user32.dll")]
     public static partial nint MonitorFromWindow(nint hwnd, uint flags);
 

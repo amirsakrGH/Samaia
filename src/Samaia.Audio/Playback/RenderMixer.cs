@@ -19,6 +19,7 @@ internal sealed class RenderMixer(SampleRing ring, int sampleRate, int channels,
     int _flushRequest, _flushAck;
     long _underruns;
     volatile bool _expectData;
+    volatile float _level;
 
     public float TargetGain { set => _targetGain = value; }
     public OutputDsp Dsp { get; } = new(sampleRate, channels);
@@ -26,6 +27,8 @@ internal sealed class RenderMixer(SampleRing ring, int sampleRate, int channels,
     /// <summary>When true, an empty ring while playing counts as an underrun (false at end of stream).</summary>
     public bool ExpectData { set => _expectData = value; }
     public long Underruns => Interlocked.Read(ref _underruns);
+    /// <summary>RMS of the last callback after volume and DSP (0..~1). Written once per callback; safe to read from any thread.</summary>
+    public float Level => _level;
     /// <summary>True once a pause fade has fully completed (safe to stop the device).</summary>
     public bool IsSilent => _paused && Volatile.Read(ref _fade) == 0f;
 
@@ -48,6 +51,7 @@ internal sealed class RenderMixer(SampleRing ring, int sampleRate, int channels,
         bool fadeOut = _paused || flushing;
         int frames = buffer.Length / channels;
         int i = 0;
+        float sumSq = 0f;
 
         for (int f = 0; f < frames; f++)
         {
@@ -81,8 +85,10 @@ internal sealed class RenderMixer(SampleRing ring, int sampleRate, int channels,
             Dsp.ProcessEq(frame);
             for (int c = 0; c < channels; c++) frame[c] *= g;
             Dsp.ProcessLimiter(frame);
+            sumSq += frame[0] * frame[0];
             i += channels;
         }
+        _level = frames > 0 ? MathF.Sqrt(sumSq / frames) : 0f;
         wakeWorker();
     }
 }

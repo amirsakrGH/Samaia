@@ -46,6 +46,7 @@ public sealed partial class MainViewModel
             NowTitle = Loc.Get("NothingPlaying");
             NowArtist = NowAlbum = null;
             Artwork = null;
+            ArtAccent = null;
             SetLyrics(null);
             return;
         }
@@ -55,7 +56,7 @@ public sealed partial class MainViewModel
         NowAlbum = track?.Album;
         try
         {
-            var (meta, art, lyrics) = await Task.Run(() =>
+            var (meta, art, lyrics, accent) = await Task.Run(() =>
             {
                 var m = track is null ? _s.Metadata.Read(path) : null;
                 var bytes = _s.Metadata.ReadArtwork(path);
@@ -78,7 +79,10 @@ public sealed partial class MainViewModel
                 LrcDocument? doc = null;
                 try { doc = LrcDocument.FindFor(path) is { } lrc ? LrcDocument.Load(lrc) : null; }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Information(e, "Lyrics not readable for {Path}", path); }
-                return (m, image, doc);
+                Color? accent = null;
+                try { accent = ComputeAccent(path, image as BitmapSource); }
+                catch (Exception e) when (e is NotSupportedException or InvalidOperationException or ArgumentException) { Log.Debug(e, "Accent extraction failed"); }
+                return (m, image, doc, accent);
             });
             if (version != _nowVersion) return;
             if (meta is not null)
@@ -88,6 +92,7 @@ public sealed partial class MainViewModel
                 NowAlbum = meta.Album;
             }
             Artwork = art;
+            ArtAccent = accent;
             SetLyrics(lyrics);
         }
         catch (Exception e) { Log.Warning(e, "Now-playing details failed for {Path}", path); }

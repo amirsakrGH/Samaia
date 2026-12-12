@@ -1,0 +1,25 @@
+<!-- Recitation theme palette. Swapped at runtime by ThemeManager; all app XAML uses DynamicResource for these keys. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="Brush.Window" Color="#FF081315"/>
+    <SolidColorBrush x:Key="Brush.WindowFallback" Color="#FF081315"/>
+    <SolidColorBrush x:Key="Brush.GlassTint" Color="#FF081315"/>
+    <SolidColorBrush x:Key="Brush.Panel" Color="#D90E1E20"/>
+    <SolidColorBrush x:Key="Brush.Surface" Color="#FF10262A"/>
+    <SolidColorBrush x:Key="Brush.Border" Color="#FF1F3C3E"/>
+    <SolidColorBrush x:Key="Brush.Accent" Color="#FF7CCBB8"/>
+    <SolidColorBrush x:Key="Brush.AccentSoft" Color="#337CCBB8"/>
+    <SolidColorBrush x:Key="Brush.OnAccent" Color="#FF061012"/>
+    <SolidColorBrush x:Key="Brush.Text" Color="#FFE6F2EE"/>
+    <SolidColorBrush x:Key="Brush.Muted" Color="#FF8FB0A8"/>
+    <SolidColorBrush x:Key="Brush.Star" Color="#FFE9F5E8"/>
+    <SolidColorBrush x:Key="Brush.Motif" Color="#14CFE8DE"/>
+    <SolidColorBrush x:Key="Brush.ErrorBg" Color="#FF3A1616"/>
+    <SolidColorBrush x:Key="Brush.ErrorFg" Color="#FFFFB4B4"/>
+    <SolidColorBrush x:Key="Brush.ErrorBorder" Color="#FFB33A3A"/>
+    <!-- Keeps text readable over blended cover art. -->
+    <LinearGradientBrush x:Key="Brush.Scrim" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#CC081315" Offset="0"/>
+        <GradientStop Color="#F5081315" Offset="1"/>
+    </LinearGradientBrush>
+</ResourceDictionary>

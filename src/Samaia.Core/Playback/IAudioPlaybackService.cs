@@ -38,6 +38,9 @@ public interface IAudioPlaybackService : IDisposable
 
     /// <summary>0..1, applied with a short ramp (no zipper noise).</summary>
     float Volume { get; set; }
+
+    /// <summary>Approximate RMS of what is being heard (0 when not playing). Cheap, lock-free; for visuals only.</summary>
+    float OutputLevel { get; }
     bool IsMuted { get; set; }
 
     /// <summary>Output device id, or null to follow the Windows default device.</summary>

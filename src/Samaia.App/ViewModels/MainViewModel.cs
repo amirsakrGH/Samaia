@@ -43,7 +43,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public ObservableCollection<DeviceChoice> Devices { get; } = [];
 
     [ObservableProperty] PlaybackStatus _status;
-    [ObservableProperty] double _durationSeconds;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(SeekMaximum))] double _durationSeconds;
+    // Slider with Maximum == Minimum draws its thumb at the far end; keep a non-zero range when idle.
+    public double SeekMaximum => DurationSeconds > 0 ? DurationSeconds : 1;
     [ObservableProperty] double _positionSeconds;
     [ObservableProperty] string _positionText = "0:00";
     [ObservableProperty] string _durationText = "0:00";
@@ -57,6 +59,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Set by the view while the seek thumb is dragged, so the timer does not fight the user.</summary>
     public bool IsUserSeeking { get; set; }
     public AppSettings Settings => _settings;
+
+    /// <summary>Raised once saved settings are applied to the view model (theme, mode, hotkeys can be set up).</summary>
+    public event EventHandler? SettingsLoaded;
 
     public MainViewModel(MainServices services)
     {
@@ -83,6 +88,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _engine.Volume = (float)Volume;
         _engine.IsMuted = IsMuted;
         ApplyAudioSettings();
+        ApplyVisualSettings();
+        SettingsLoaded?.Invoke(this, EventArgs.Empty);
         RefreshDevices();
         await LoadLibraryAsync();
         _ = LoadListsAsync();
