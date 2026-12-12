@@ -23,6 +23,7 @@ Results come from tests that were actually run, or from manual runs of the Debug
 | Lyrics overlay | `Floating/LyricsOverlayWindow.*` | Always click-through, bottom-centre of the chosen monitor, fades between lines |
 | Global hotkeys | `Platform.Windows/Input/HotkeyService.cs`, `Core/Input/HotkeyGesture.cs` | `RegisterHotKey` on a message-only window, `MOD_NOREPEAT`. Editable in Settings → Hotkeys with per-row status (registered / in use by another app / invalid). Defaults: Ctrl+Alt+P/→/←/↑/↓/M/G |
 | Settings | `AppSettings`, Settings popup tabs | General / Appearance / Floating / Hotkeys. All new options persist (covered by the settings round-trip test) |
+| Font | `Assets/Fonts/`, `App.xaml` (`Font.UI`) | IBM Plex Sans Arabic Regular/SemiBold/Bold (OFL-1.1, unmodified, from github.com/IBM/plex) embedded as resources, Segoe UI fallback. A WPF check confirmed the three files resolve as one family with real weights (no synthetic bold); manual-verified in the running app |
 | Strings | `Strings.{ar,en}.xaml` | 166 keys (59 new), identical key sets |
 
 ## 2. Commands actually run
@@ -57,11 +58,11 @@ hotkey service against the real Win32 API, and the extended settings round-trip 
 * Seek sliders put the thumb at the far end when idle (`Maximum == Minimum`) → bound to `SeekMaximum` (≥ 1).
 * “Ghost active” status message stayed after ghost was turned off → cleared.
 * `CrossfadeImage` could not reset values held by finished animations → animations cleared before setting.
+* Lyrics overlay stayed on screen (over other windows) while paused → shown only while playing.
 * `WindowManager.Dispose` made idempotent (closing and exit both call it).
 
 ## 5. Known limitations (M3)
 
-* **Font:** IBM Plex Sans Arabic is wired in (`Font.UI`) but the font files are not bundled yet; the UI falls back to Segoe UI.
 * **Fluent theme** uses WPF's experimental `ThemeMode` API (WPF0001); it may change in later .NET versions.
 * **Glass** uses Acrylic (transient-window material), not Mica; on Windows 10 / builds before 22621 it shows the solid fallback.
 * **Snap Layouts** flyout does not appear on the custom maximize button (Dark/Light/Recitation); it does in Glass (native buttons).

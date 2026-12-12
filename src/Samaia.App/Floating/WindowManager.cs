@@ -82,7 +82,7 @@ public sealed class WindowManager : IDisposable
                 if (_mini is not null) _mini.Topmost = _vm.AlwaysOnTop;
                 if (_pill is not null) _pill.Topmost = _vm.AlwaysOnTop;
                 break;
-            case nameof(MainViewModel.LyricsOverlayEnabled) or nameof(MainViewModel.CurrentLyric) or nameof(MainViewModel.HasLyrics):
+            case nameof(MainViewModel.LyricsOverlayEnabled) or nameof(MainViewModel.CurrentLyric) or nameof(MainViewModel.HasLyrics) or nameof(MainViewModel.IsPlaying):
                 UpdateOverlay();
                 break;
             case nameof(MainViewModel.FlowDirection):
@@ -140,7 +140,7 @@ public sealed class WindowManager : IDisposable
 
     void UpdateOverlay()
     {
-        bool show = _vm.LyricsOverlayEnabled && _vm.HasLyrics && !string.IsNullOrWhiteSpace(_vm.CurrentLyric);
+        bool show = _vm.LyricsOverlayEnabled && _vm.IsPlaying && _vm.HasLyrics && !string.IsNullOrWhiteSpace(_vm.CurrentLyric);
         if (!show) { _overlay?.Hide(); return; }
         _overlay ??= new LyricsOverlayWindow(_vm, _monitors);
         if (!_overlay.IsVisible)

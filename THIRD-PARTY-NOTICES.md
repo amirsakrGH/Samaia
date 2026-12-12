@@ -16,12 +16,13 @@ No component performs network access in Samaia's usage.
 | CommunityToolkit.Mvvm | 8.4.2 | MIT | MVVM helpers | © .NET Foundation |
 | H.NotifyIcon.Wpf | 2.4.1 | MIT | System tray icon | © havendv |
 | Serilog, Serilog.Sinks.File, Serilog.Sinks.Async | 4.4.2 / 8.0.0 / 2.2.0 | Apache-2.0 | Local rotating logs | © Serilog contributors |
+| IBM Plex Sans Arabic (Regular, SemiBold, Bold) | 1.005 | SIL OFL-1.1 | UI font, embedded as a WPF resource | © 2017 IBM Corp., Reserved Font Name "Plex". License text: `src/Samaia.App/Assets/Fonts/OFL-IBM-Plex.txt`. Source: https://github.com/IBM/plex |
 | .NET 10 runtime + WPF (self-contained) | 10.0 | MIT | Runtime | © .NET Foundation |
 
 Test-only (not shipped): xunit.v3.mtp-v2 4.0.4 (Apache-2.0). Fixture generation only (not shipped): libsndfile via the
 `soundfile` Python package (LGPL-2.1), used offline to create `tests/fixtures`.
 
-Fonts are listed in `src/Samaia.App/Resources/Fonts/` together with their OFL license files once bundled (Milestone 3/4).
+Fonts live in `src/Samaia.App/Assets/Fonts/` next to their OFL license file; they are unmodified.
 
 ## LGPL compliance
 
