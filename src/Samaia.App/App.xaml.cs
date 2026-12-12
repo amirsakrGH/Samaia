@@ -1,13 +1,161 @@
-﻿using System.Configuration;
-using System.Data;
+using System.IO;
 using System.Windows;
+using System.Windows.Threading;
+using Microsoft.Extensions.DependencyInjection;
+using Samaia.App.ViewModels;
+using Samaia.Audio.Decoders;
+using Samaia.Audio.Playback;
+using Samaia.Core.Audio;
+using Samaia.Core.Ipc;
+using Samaia.Core.Library;
+using Samaia.Core.Persistence;
+using Samaia.Core.Playback;
+using Samaia.Infrastructure.Database;
+using Samaia.Infrastructure.Library;
+using Samaia.Infrastructure.Metadata;
+using Samaia.Infrastructure.Persistence;
+using Samaia.Platform.Windows.IPC;
+using Serilog;
 
 namespace Samaia.App;
 
-/// <summary>
-/// Interaction logic for App.xaml
-/// </summary>
 public partial class App : Application
 {
-}
+    SingleInstance? _instance;
+    ServiceProvider? _services;
+    MainViewModel? _vm;
+    bool _shuttingDown;
 
+    static string DataDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Samaia");
+
+    protected override async void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        ConfigureLogging();
+
+        var files = e.Args.Select(a => PathValidator.TryNormalizeAudioFile(ResolveArg(a), out var full) ? full : null).OfType<string>().ToList();
+
+        _instance = new SingleInstance();
+        if (!_instance.IsPrimary)
+        {
+            var msg = new IpcMessage(files.Count > 0 ? IpcCommand.Open : IpcCommand.Activate, files);
+            if (await _instance.SendToPrimaryAsync(msg, TimeSpan.FromSeconds(5)))
+            {
+                Log.Information("Handed {Count} file(s) to the running instance", files.Count);
+                Shutdown();
+                return;
+            }
+            Log.Warning("Running instance did not answer; starting a standalone window");
+        }
+
+        try
+        {
+            var db = new SamaiaDatabase(SamaiaDatabase.DefaultPath());
+            await Task.Run(db.Initialize); // migrations / integrity check stay off the UI thread
+            if (db.QuarantinedPath is { } q) Log.Warning("Corrupt database moved aside to {Path}; started with a fresh one", q);
+            _services = ConfigureServices(db);
+        }
+        catch (Exception ex)
+        {
+            Log.Fatal(ex, "Startup failed");
+            MessageBox.Show("تعذّر فتح قاعدة بيانات سَمايا.\n" + ex.Message, "سَمايا", MessageBoxButton.OK, MessageBoxImage.Error,
+                MessageBoxResult.OK, MessageBoxOptions.RtlReading);
+            Shutdown(1);
+            return;
+        }
+
+        _vm = _services.GetRequiredService<MainViewModel>();
+        var window = new MainWindow(_vm);
+        MainWindow = window;
+        window.Closing += OnMainWindowClosing;
+        window.Show();
+
+        if (_instance.IsPrimary)
+            _instance.StartServer(m => Dispatcher.BeginInvoke(() => OnInstanceMessage(m, window)));
+
+        try { await _vm.InitializeAsync(files); }
+        catch (Exception ex) { Log.Error(ex, "Initial load failed"); }
+    }
+
+    /// <summary>Shell arguments may be relative to the caller's directory; IPC itself only carries absolute paths.</summary>
+    static string ResolveArg(string arg)
+    {
+        try { return Path.IsPathFullyQualified(arg) ? arg : Path.GetFullPath(arg); }
+        catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException) { return arg; }
+    }
+
+    void OnInstanceMessage(IpcMessage message, MainWindow window)
+    {
+        window.BringToFront();
+        if (message.Command == IpcCommand.Open && _vm is not null)
+            _ = _vm.OpenFilesAsync(message.Paths);
+    }
+
+    async void OnMainWindowClosing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (_shuttingDown || _vm is null) return;
+        // Persist the session before the window goes away; a hung disk must not keep the app alive.
+        e.Cancel = true;
+        _shuttingDown = true;
+        try { await _vm.ShutdownAsync().WaitAsync(TimeSpan.FromSeconds(3)); }
+        catch (Exception ex) { Log.Warning(ex, "Saving session on exit failed"); }
+        ((Window)sender!).Close();
+    }
+
+    static ServiceProvider ConfigureServices(SamaiaDatabase db)
+    {
+        var s = new ServiceCollection();
+        s.AddSingleton(db);
+        s.AddSingleton<ILibraryRepository, SqliteLibraryRepository>();
+        s.AddSingleton<IPlaybackRepository, SqlitePlaybackRepository>();
+        s.AddSingleton<ISettingsRepository, SqliteSettingsRepository>();
+        s.AddSingleton<IMetadataReader, TagLibMetadataReader>();
+        s.AddSingleton<ILibraryScanner, LibraryScanner>();
+        s.AddSingleton<IAudioDecoderFactory, AudioDecoderFactory>();
+        s.AddSingleton<Samaia.Audio.Abstractions.IAudioOutputFactory, WasapiAudioOutputFactory>();
+        s.AddSingleton<IAudioPlaybackService, PlaybackEngine>();
+        s.AddSingleton<IAudioDeviceService, WasapiDeviceService>();
+        s.AddSingleton(sp =>
+        {
+            var dispatcher = Current.Dispatcher;
+            MainViewModel? vm = null;
+            return new PlayerController(sp.GetRequiredService<IAudioPlaybackService>(), sp.GetRequiredService<IPlaybackRepository>(),
+                FileFingerprint.Compute, a => dispatcher.BeginInvoke(a),
+                () => (vm ??= sp.GetRequiredService<MainViewModel>()).Settings);
+        });
+        s.AddSingleton<MainViewModel>();
+        return s.BuildServiceProvider();
+    }
+
+    static void ConfigureLogging()
+    {
+        Log.Logger = new LoggerConfiguration()
+            .MinimumLevel.Information()
+            .WriteTo.Async(a => a.File(Path.Combine(DataDirectory, "logs", "samaia-.log"),
+                rollingInterval: RollingInterval.Day, retainedFileCountLimit: 7, fileSizeLimitBytes: 5 * 1024 * 1024, rollOnFileSizeLimit: true))
+            .CreateLogger();
+        Log.Information("Samaia {Version} starting on {OS}", typeof(App).Assembly.GetName().Version, Environment.OSVersion);
+
+        Current.DispatcherUnhandledException += OnDispatcherUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Fatal(e.ExceptionObject as Exception, "Unhandled exception");
+        TaskScheduler.UnobservedTaskException += (_, e) => { Log.Error(e.Exception, "Unobserved task exception"); e.SetObserved(); };
+    }
+
+    static void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        Log.Error(e.Exception, "Unhandled UI exception");
+        MessageBox.Show("حدث خطأ غير متوقع وسُجِّل في ملف السجل.\n" + e.Exception.Message, "سَمايا",
+            MessageBoxButton.OK, MessageBoxImage.Warning, MessageBoxResult.OK, MessageBoxOptions.RtlReading);
+        e.Handled = true;
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _vm?.Dispose();
+        _services?.Dispose(); // disposes the engine, device service
+        _instance?.Dispose();
+        Log.Information("Samaia exiting with code {Code}", e.ApplicationExitCode);
+        Log.CloseAndFlush();
+        base.OnExit(e);
+    }
+}

@@ -1,12 +1,111 @@
-﻿<Window x:Class="Samaia.App.MainWindow"
+<Window x:Class="Samaia.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:Samaia.App.ViewModels"
+        xmlns:local="clr-namespace:Samaia.App"
+        x:Name="Root"
+        Title="سَمايا" Height="640" Width="1000" MinHeight="420" MinWidth="640"
+        FlowDirection="RightToLeft" FontSize="14"
+        d:DataContext="{d:DesignInstance vm:MainViewModel}"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:Samaia.App"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        mc:Ignorable="d">
+    <Window.Resources>
+        <local:DurationConverter x:Key="Duration"/>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+        <Style TargetType="Button">
+            <Setter Property="Padding" Value="12,4"/>
+            <Setter Property="Margin" Value="4,0"/>
+            <Setter Property="MinWidth" Value="40"/>
+        </Style>
+    </Window.Resources>
+    <Window.InputBindings>
+        <KeyBinding Key="Space" Modifiers="Ctrl" Command="{Binding PlayPauseCommand}"/>
+        <KeyBinding Key="Right" Modifiers="Ctrl" Command="{Binding PreviousCommand}"/>
+        <KeyBinding Key="Left" Modifiers="Ctrl" Command="{Binding NextCommand}"/>
+        <KeyBinding Key="O" Modifiers="Ctrl" Command="{Binding OpenFilesCommand}"/>
+    </Window.InputBindings>
+    <Grid Margin="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
 
+        <DockPanel Grid.Row="0" Margin="0,0,0,8" LastChildFill="True">
+            <Button Content="فتح ملفات…" Command="{Binding OpenFilesCommand}" AutomationProperties.Name="فتح ملفات"/>
+            <Button Content="إضافة مجلد…" Command="{Binding AddFolderCommand}" AutomationProperties.Name="إضافة مجلد إلى المكتبة"/>
+            <Button Content="إعادة الفحص" Command="{Binding RescanCommand}"/>
+            <Button Content="إلغاء الفحص" Command="{Binding CancelScanCommand}"
+                    Visibility="{Binding IsScanning, Converter={StaticResource BoolToVis}}"/>
+            <ComboBox DockPanel.Dock="Left" Width="260" Margin="4,0"
+                      ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}" DisplayMemberPath="Name"
+                      AutomationProperties.Name="جهاز إخراج الصوت"/>
+            <TextBlock Text="{Binding ScanStatus}" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3*"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="*" MinWidth="160"/>
+            </Grid.ColumnDefinitions>
+            <ListView x:Name="LibraryList" ItemsSource="{Binding Tracks}"
+                      VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                      MouseDoubleClick="LibraryList_MouseDoubleClick" KeyDown="LibraryList_KeyDown"
+                      AutomationProperties.Name="المكتبة">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsAvailable}" Value="False">
+                                <Setter Property="Opacity" Value="0.45"/>
+                                <Setter Property="ToolTip" Value="الملف غير متاح حاليًا"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.View>
+                    <GridView>
+                        <GridViewColumn Header="العنوان" Width="300" DisplayMemberBinding="{Binding Title}"/>
+                        <GridViewColumn Header="الفنان" Width="170" DisplayMemberBinding="{Binding Artist}"/>
+                        <GridViewColumn Header="الألبوم" Width="170" DisplayMemberBinding="{Binding Album}"/>
+                        <GridViewColumn Header="المدة" Width="80" DisplayMemberBinding="{Binding Duration, Converter={StaticResource Duration}}"/>
+                    </GridView>
+                </ListView.View>
+            </ListView>
+            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch"/>
+            <DockPanel Grid.Column="2">
+                <TextBlock DockPanel.Dock="Top" Text="قائمة التشغيل" FontWeight="SemiBold" Margin="4,0,4,4"/>
+                <ListBox x:Name="QueueList" ItemsSource="{Binding QueueItems}" SelectedIndex="{Binding QueueIndex, Mode=OneWay}"
+                         VirtualizingPanel.IsVirtualizing="True" MouseDoubleClick="QueueList_MouseDoubleClick"
+                         AutomationProperties.Name="قائمة التشغيل"/>
+            </DockPanel>
+        </Grid>
+
+        <Border Grid.Row="2" Background="#FFFDE7E7" BorderBrush="#FFD32F2F" BorderThickness="1" Padding="8,4" Margin="0,8,0,0"
+                Visibility="{Binding ErrorMessage, Converter={x:Static local:NotNullToVisibility.Instance}}">
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="#FF8E0000" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive"/>
+        </Border>
+
+        <DockPanel Grid.Row="3" Margin="0,8,0,0">
+            <TextBlock DockPanel.Dock="Left" Text="{Binding PositionText}" VerticalAlignment="Center" Margin="8,0" FlowDirection="LeftToRight"/>
+            <TextBlock DockPanel.Dock="Top" Text="{Binding NowPlaying}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="4,0"/>
+            <Slider x:Name="SeekSlider" Minimum="0" Maximum="{Binding DurationSeconds}" Value="{Binding PositionSeconds}"
+                    IsMoveToPointEnabled="True" FlowDirection="LeftToRight" Margin="4,4"
+                    Thumb.DragStarted="SeekSlider_DragStarted" Thumb.DragCompleted="SeekSlider_DragCompleted"
+                    AutomationProperties.Name="موضع التشغيل"/>
+        </DockPanel>
+
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,8,0,0">
+            <Button Content="السابق" Command="{Binding PreviousCommand}"/>
+            <Button Content="تشغيل / إيقاف مؤقت" Command="{Binding PlayPauseCommand}" MinWidth="150"/>
+            <Button Content="إيقاف" Command="{Binding StopCommand}"/>
+            <Button Content="التالي" Command="{Binding NextCommand}"/>
+            <ToggleButton Content="كتم" IsChecked="{Binding IsMuted}" Padding="12,4" Margin="16,0,4,0"/>
+            <Slider Width="140" Minimum="0" Maximum="1" Value="{Binding Volume}" VerticalAlignment="Center"
+                    SmallChange="0.05" LargeChange="0.1" FlowDirection="LeftToRight" AutomationProperties.Name="مستوى الصوت"/>
+        </StackPanel>
     </Grid>
 </Window>
