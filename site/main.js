@@ -125,8 +125,8 @@ if (!reduceMotion) setInterval(() => { if (tabVisible) showLine(current = (curre
     const asset = (rel.assets || []).find((a) => a.name === "Samaia-win-x64.zip");
     if (!asset) return;
     document.querySelectorAll("[data-download]").forEach((a) => { a.href = asset.browser_download_url; });
-    const mb = (asset.size / 1048576).toLocaleString("ar-EG", { maximumFractionDigits: 0 });
-    const date = new Date(rel.published_at).toLocaleDateString("ar-EG", { year: "numeric", month: "long", day: "numeric" });
+    const mb = (asset.size / 1048576).toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 0 });
+    const date = new Date(rel.published_at).toLocaleDateString("ar-EG-u-nu-latn", { year: "numeric", month: "long", day: "numeric" });
     const items = [`الإصدار ${rel.tag_name.replace(/^v/, "")}`, `${mb} ميجابايت`, date, "ويندوز 10 و11، 64 بت"];
     document.getElementById("release").replaceChildren(...items.map((t) => Object.assign(document.createElement("li"), { textContent: t })));
   } catch { /* offline or rate-limited: keep the static details */ }
