@@ -2,9 +2,9 @@
 
 # سَمايا · Samaia
 
-مشغّل صوتيات لويندوز، عربي من الأساس، يعمل دون إنترنت ودون أي تتبّع.
+مشغّل صوتيات لويندوز، عربي من الأساس، يعمل دون إنترنت ودون أي تتبّع، ويُحدِّث نفسه بنقرة.
 
-**[⬇ تحميل أحدث إصدار](https://github.com/amirsakrGH/Samaia/releases/latest/download/Samaia-win-x64.zip)** · [صفحة البرنامج](https://amirsakrGH.github.io/Samaia/) · [كل الإصدارات](https://github.com/amirsakrGH/Samaia/releases)
+**[⬇ تحميل المثبّت](https://github.com/amirsakrGH/Samaia/releases/latest/download/Samaia-Setup-x64.exe)** · [النسخة المحمولة (ZIP)](https://github.com/amirsakrGH/Samaia/releases/latest/download/Samaia-win-x64.zip) · [صفحة البرنامج](https://amirsakrGH.github.io/Samaia/) · [كل الإصدارات](https://github.com/amirsakrGH/Samaia/releases)
 
 ## المزايا
 
@@ -19,8 +19,12 @@
 
 ## التشغيل
 
-1. حمّل الملف `Samaia-win-x64.zip` من [أحدث إصدار](https://github.com/amirsakrGH/Samaia/releases/latest).
-2. فكّ الضغط في أي مجلد، ثم شغّل `Samaia.exe`. لا يحتاج تثبيتًا ولا صلاحيات مدير.
+1. حمّل `Samaia-Setup-x64.exe` من [أحدث إصدار](https://github.com/amirsakrGH/Samaia/releases/latest) وشغّله. يُثبَّت لحسابك فقط، دون صلاحيات مدير.
+2. عند صدور إصدار جديد يظهر تنبيه صغير أعلى النافذة، و«تحديث الآن» يثبّته ويعيد فتح البرنامج.
+
+تفضّل عدم التثبيت؟ حمّل `Samaia-win-x64.zip`، فكّ الضغط في أي مجلد وشغّل `Samaia.exe`. النسخة المحمولة تنبّهك أيضًا بالتحديثات لكنها تفتح صفحة التحميل بدل التحديث التلقائي.
+
+الخصوصية: الاتصال الوحيد بالإنترنت هو سؤال GitHub عن أحدث إصدار عند التشغيل ومرة يوميًا، دون إرسال أي بيانات عنك. يمكنك إيقافه من الإعدادات ← عام ← التحديثات.
 
 المتطلبات: ويندوز 10 (إصدار 2004) أو أحدث، 64 بت.
 ويندوز قد يعرض تحذير SmartScreen لأن البرنامج غير موقّع رقميًا: اختر «مزيد من المعلومات» ثم «تشغيل على أي حال».

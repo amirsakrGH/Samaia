@@ -63,6 +63,8 @@ public sealed record AppSettings
     public bool MinimizeToTray { get; init; }
     /// <summary>Library panel always shown; false = hidden until opened, with now-playing centred.</summary>
     public bool LibraryPinned { get; init; }
+    /// <summary>Asks GitHub for a newer release at start and daily (the app's only network use).</summary>
+    public bool CheckForUpdates { get; init; } = true;
     /// <summary>Monitor for the lyrics overlay; null = the monitor of the active player window.</summary>
     public string? LyricsOverlayMonitorId { get; init; }
 

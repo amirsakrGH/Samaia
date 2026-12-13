@@ -26,6 +26,16 @@
     <sys:String x:Key="S.ColNote">Note</sys:String>
     <sys:String x:Key="S.ColFile">File</sys:String>
     <sys:String x:Key="S.Queue">Queue</sys:String>
+    <sys:String x:Key="S.Updates">Updates</sys:String>
+    <sys:String x:Key="S.CheckForUpdates">Check for updates automatically</sys:String>
+    <sys:String x:Key="S.CheckForUpdatesHint">Asks GitHub for the latest version at startup and once a day, and sends nothing about you. This is the app's only internet connection.</sys:String>
+    <sys:String x:Key="S.CurrentVersion">Current version:</sys:String>
+    <sys:String x:Key="S.UpdateAvailable">A new version of Samaia is available:</sys:String>
+    <sys:String x:Key="S.UpdateNow">Update now</sys:String>
+    <sys:String x:Key="S.UpdateOpenPage">Download from the website</sys:String>
+    <sys:String x:Key="S.UpdateDownloading">Downloading the update…</sys:String>
+    <sys:String x:Key="S.UpdateFailed">The update could not be downloaded. Try again later.</sys:String>
+    <sys:String x:Key="S.Later">Later</sys:String>
     <sys:String x:Key="S.Presentation">Presentation mode (F11)</sys:String>
     <sys:String x:Key="S.ExitPresentation">Exit presentation mode (Esc)</sys:String>
     <sys:String x:Key="S.Lyrics">Lyrics</sys:String>

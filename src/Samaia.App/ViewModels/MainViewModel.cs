@@ -97,6 +97,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (startupFiles.Count > 0) await Player.OpenAsync(startupFiles, playNow: true);
         else await Player.RestoreSessionAsync();
         _timer.Start();
+        StartUpdateChecks();
     }
 
     /// <summary>Files handed over by Explorer / a second instance / drag and drop.</summary>

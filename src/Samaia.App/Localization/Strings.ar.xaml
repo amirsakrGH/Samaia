@@ -27,6 +27,16 @@
     <sys:String x:Key="S.ColFile">الملف</sys:String>
     <sys:String x:Key="S.Queue">قائمة الانتظار</sys:String>
     <sys:String x:Key="S.Lyrics">الكلمات</sys:String>
+    <sys:String x:Key="S.Updates">التحديثات</sys:String>
+    <sys:String x:Key="S.CheckForUpdates">التحقق من التحديثات تلقائيًا</sys:String>
+    <sys:String x:Key="S.CheckForUpdatesHint">يسأل GitHub عن أحدث إصدار عند التشغيل ومرة كل يوم، ولا يرسل أي بيانات عنك. هذا هو الاتصال الوحيد بالإنترنت في البرنامج.</sys:String>
+    <sys:String x:Key="S.CurrentVersion">الإصدار الحالي:</sys:String>
+    <sys:String x:Key="S.UpdateAvailable">يتوفر إصدار جديد من سَمايا:</sys:String>
+    <sys:String x:Key="S.UpdateNow">تحديث الآن</sys:String>
+    <sys:String x:Key="S.UpdateOpenPage">تنزيل من الموقع</sys:String>
+    <sys:String x:Key="S.UpdateDownloading">جارٍ تنزيل التحديث…</sys:String>
+    <sys:String x:Key="S.UpdateFailed">تعذّر تنزيل التحديث. حاول مرة أخرى لاحقًا.</sys:String>
+    <sys:String x:Key="S.Later">لاحقًا</sys:String>
     <sys:String x:Key="S.Presentation">وضع العرض (F11)</sys:String>
     <sys:String x:Key="S.ExitPresentation">خروج من وضع العرض (Esc)</sys:String>
     <sys:String x:Key="S.NoLyrics">لا توجد كلمات متزامنة (ملف بامتداد lrc بنفس اسم الأغنية)</sys:String>

@@ -91,6 +91,10 @@ public partial class MainWindow : Window, IThemedWindow
             case nameof(MainViewModel.LibraryPinned) or nameof(MainViewModel.IsLibraryOpen):
                 UpdateLibraryLayout();
                 break;
+            case nameof(MainViewModel.UpdateVersion) when _vm.UpdateVersion is not null:
+                Animate(UpdateToast, OpacityProperty, 1, Ms(260), from: 0);
+                Animate(ToastShift, TranslateTransform.YProperty, 0, Ms(320), from: -14);
+                break;
             case nameof(MainViewModel.HasLyrics):
                 if (InPresentation) UpdateStageLayout();
                 break;

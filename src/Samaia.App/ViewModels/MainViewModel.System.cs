@@ -13,7 +13,7 @@ namespace Samaia.App.ViewModels;
 public sealed partial class MainViewModel
 {
     // .mp4 is mostly video: offering Samaia in "Open with" for every movie would be noise. It still plays when opened.
-    static IEnumerable<string> RegisteredExtensions => AudioFormats.Extensions.Where(e => e != ".mp4");
+    internal static IEnumerable<string> RegisteredExtensions => AudioFormats.Extensions.Where(e => e != ".mp4");
     static string ExePath => Environment.ProcessPath ?? "";
 
     [ObservableProperty] bool _fileTypesRegistered;

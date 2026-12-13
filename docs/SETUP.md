@@ -15,7 +15,25 @@ The publish output goes to `artifacts/publish/win-x64/` and contains:
 * `SoundTouch.Net.dll` and `TagLibSharp.dll`: kept as separate files so they can be replaced (LGPL).
 
 Copy the whole folder to any location, for example `%LocalAppData%\Programs\Samaia\`, and run `Samaia.exe`.
-Nothing needs to be installed, and the app needs no admin rights and no internet connection.
+Nothing needs to be installed, and the app needs no admin rights and no internet connection to play. Its only network use is the
+update check (GitHub "latest release", at start and daily), which can be turned off in Settings → General → Updates.
+
+## Installer and updates
+
+The installer is built with Inno Setup 6 from `installer/Samaia.iss` after publishing:
+
+```
+dotnet publish src/Samaia.App -p:PublishProfile=win-x64
+ISCC.exe /DAppVersion=1.1.0 installer\Samaia.iss
+```
+
+It installs per user into `%LocalAppData%\Programs\Samaia` (no admin rights) and writes `artifacts\Samaia-Setup-x64.exe`.
+Keep the version in `Directory.Build.props` and the `/DAppVersion` value the same.
+
+To publish an update, create a GitHub release tagged `vX.Y.Z` with two assets named exactly `Samaia-Setup-x64.exe` and
+`Samaia-win-x64.zip`. Installed copies find it through the GitHub API, download the installer, check it against the SHA-256
+digest GitHub publishes for the asset, run it with `/VERYSILENT` and restart. Portable copies open the release page.
+Uninstalling keeps `%LocalAppData%\Samaia` (library, settings, history) and removes the "Open with" registrations.
 
 ## Where Samaia keeps data
 

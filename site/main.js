@@ -122,9 +122,11 @@ if (!reduceMotion) setInterval(() => { if (tabVisible) showLine(current = (curre
     const res = await fetch("https://api.github.com/repos/amirsakrGH/Samaia/releases/latest", { headers: { Accept: "application/vnd.github+json" } });
     if (!res.ok) return;
     const rel = await res.json();
-    const asset = (rel.assets || []).find((a) => a.name === "Samaia-win-x64.zip");
+    const asset = (rel.assets || []).find((a) => a.name === "Samaia-Setup-x64.exe");
     if (!asset) return;
     document.querySelectorAll("[data-download]").forEach((a) => { a.href = asset.browser_download_url; });
+    const zip = (rel.assets || []).find((a) => a.name === "Samaia-win-x64.zip");
+    if (zip) document.querySelectorAll("[data-portable]").forEach((a) => { a.href = zip.browser_download_url; });
     const mb = (asset.size / 1048576).toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 0 });
     const date = new Date(rel.published_at).toLocaleDateString("ar-EG-u-nu-latn", { year: "numeric", month: "long", day: "numeric" });
     const items = [`الإصدار ${rel.tag_name.replace(/^v/, "")}`, `${mb} ميجابايت`, date, "ويندوز 10 و11، 64 بت"];

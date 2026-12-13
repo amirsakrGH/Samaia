@@ -42,6 +42,15 @@ public partial class App : Application
         Loc.Apply(Samaia.Core.Models.AppLanguage.Arabic); // replaced by the saved language once settings load
         Samaia.App.Theming.ThemeManager.Apply(Samaia.Core.Models.AppTheme.Dark); // replaced by the saved theme once settings load
 
+        // Run by the uninstaller: remove this exe's "Open with" registrations, then exit (no window, no single-instance hand-off).
+        if (e.Args is ["--unregister"])
+        {
+            try { Samaia.Platform.Windows.Shell.FileAssociations.ForCurrentUser().Unregister(Environment.ProcessPath ?? "", MainViewModel.RegisteredExtensions); }
+            catch (Exception ex) { Log.Warning(ex, "Unregistering file types failed"); }
+            Shutdown();
+            return;
+        }
+
         var files = e.Args.Select(a => PathValidator.TryNormalizeAudioFile(ResolveArg(a), out var full) ? full : null).OfType<string>().ToList();
 
         _instance = new SingleInstance();
@@ -101,6 +110,7 @@ public partial class App : Application
         }
         MainWindow = window;
         window.Closing += OnMainWindowClosing;
+        _vm.ExitForUpdateRequested += (_, _) => window.Close(); // full shutdown (session saved), so the installer can replace the files
         window.Show();
         _shell = new Samaia.App.Shell.ShellIntegration(window, _vm);
 
