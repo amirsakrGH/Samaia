@@ -12,6 +12,20 @@ public sealed class DurationConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
+/// <summary>Latin titles inside the Arabic UI (and the reverse) flow and trim in their own direction.</summary>
+public sealed class TextFlowDirection : IValueConverter
+{
+    public static TextFlowDirection Instance { get; } = new();
+    public object Convert(object? value, Type targetType, object parameter, CultureInfo culture) =>
+        Samaia.Core.Library.TextDirection.IsRightToLeft(value as string) switch
+        {
+            true => FlowDirection.RightToLeft,
+            false => FlowDirection.LeftToRight,
+            null => DependencyProperty.UnsetValue,
+        };
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
 public sealed class NotNullToVisibility : IValueConverter
 {
     public static NotNullToVisibility Instance { get; } = new();

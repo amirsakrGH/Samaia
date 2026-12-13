@@ -16,9 +16,12 @@
         <Grid.Effect><DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.45"/></Grid.Effect>
         <Border x:Name="Surface" CornerRadius="16" Background="{StaticResource Logo.Background}" ClipToBounds="True">
             <Grid>
-                <controls:CrossfadeImage Source="{Binding Artwork}" Instant="{Binding ReduceMotion}" Margin="-30" Opacity="0.9">
-                    <controls:CrossfadeImage.Effect><BlurEffect Radius="28" RenderingBias="Performance"/></controls:CrossfadeImage.Effect>
-                </controls:CrossfadeImage>
+                <Grid IsHitTestVisible="False"><!-- cached: blur rendered once per cover, not per starfield frame -->
+                    <Grid.CacheMode><BitmapCache/></Grid.CacheMode>
+                    <controls:CrossfadeImage Source="{Binding Artwork}" Instant="{Binding ReduceMotion}" Margin="-30" Opacity="0.9">
+                        <controls:CrossfadeImage.Effect><BlurEffect Radius="28" RenderingBias="Performance"/></controls:CrossfadeImage.Effect>
+                    </controls:CrossfadeImage>
+                </Grid>
                 <controls:Starfield x:Name="Stars" StarBrush="White" Opacity="0.55"/>
                 <Border>
                     <Border.Background>
@@ -49,8 +52,8 @@
                 </Grid>
             </Border>
             <StackPanel Grid.Column="1" VerticalAlignment="Center" TextElement.Foreground="White">
-                <TextBlock Text="{Binding NowTitle}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" MaxHeight="44"/>
-                <TextBlock Text="{Binding NowArtist}" Opacity="0.75" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                <TextBlock Text="{Binding NowTitle}" FlowDirection="{Binding NowTitle, Converter={x:Static local:TextFlowDirection.Instance}}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="Wrap" MaxHeight="54"/>
+                <TextBlock Text="{Binding NowArtist}" FlowDirection="{Binding NowArtist, Converter={x:Static local:TextFlowDirection.Instance}}" Opacity="0.75" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
             </StackPanel>
             <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource ThinProgress}" Minimum="0" Maximum="{Binding DurationSeconds}"
                          Value="{Binding PositionSeconds, Mode=OneWay}" FlowDirection="LeftToRight" IsHitTestVisible="False"/>

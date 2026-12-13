@@ -109,6 +109,38 @@ CPU is the share of the **whole machine (12 logical CPUs)**; one fully busy core
 * **Main window placement** is now persisted: position and size of the last normal state, plus maximized. It is restored on the same monitor, or on the primary monitor if that monitor is gone (same calculator as the floating windows). Verified by a script: a normal window on the primary monitor, a window on the second monitor, and maximize → restart → restore all come back to the exact pixel rectangle. A first version saved the maximized origin as the normal position, because `LocationChanged` fires before `WindowState` changes; tracking is now deferred until the state has settled.
 * **Measurement tool bug, found during this work:** `tools/perf/measure.py` used `with sqlite3.connect()`, which commits but does not close. It held the database open while the app ran. A scratch script with the same mistake restored a backup over the database while a write-ahead log was still pending, and the development database ended up malformed. The app then tried to quarantine the file, as designed, and could not, because the script held it open. The tool now closes its connections. The app's recovery path was rechecked with the actual damaged file (quarantined, fresh database created), and a regression test for damaged inner pages was added. The development profile's data was salvaged; 145 of 412 play-history rows could not be read.
 
+## 5b. Real-file pass (an MP3 from the user, 2026-12-13)
+
+File: MP3, 192 kbps, 48 kHz joint stereo, 2:17, ID3v2.3, Latin title, an artist and no album, 362 KB PNG front cover. Published build.
+
+| Check | Result |
+|---|---|
+| Playback, duration | Plays; shows 2:17 (matches the frame count). Title, artist and cover shown |
+| Windows media card (SMTC) | Probe: title, artist, empty album, thumbnail, Playing, Next enabled |
+| Seek | Click at 70 % of the bar → 1:36, read 1:38 two seconds later |
+| Pause / resume after restart | Ctrl+Space paused at 1:39. Graceful close, then reopen without arguments: same track restored at 1:39, paused, window in the same place |
+| A–B loop | A 1:40, B 1:46: playback wraps back to A |
+| Clip export | Save dialog proposes `<title> 1.40-1.46.wav`. Result: 6.36 s, 48 kHz stereo 16-bit WAV, RMS −15.7 dBFS (real audio, not silence) |
+| Arabic title after this file | Still right-to-left |
+| Open from outside while in the mini player | The file plays and the full window comes back |
+
+| Scenario (MP3, 15 s warm-up, 45 s) | Private bytes avg (max) | Working set | CPU avg | CPU peak |
+|---|---|---|---|---|
+| 3 Effects off | 106.4 MB (111.8) | 190.4 MB | 0.60 % | 1.95 % |
+| 5b All effects, **before the fix below** | 275.5 MB (382.7) | 190.0 MB | 3.30 % | 4.82 % |
+| 5b All effects, after the fix | **120.6 MB (123.9)** | 189.3 MB | 3.32 % | 4.30 % |
+| 5d Minimized | 179.5 MB (182.4) | 192.7 MB | 0.39 % | 0.91 % |
+| 8a Mini-player, after the fix | 132.3 MB (135.4) | 193.2 MB | 2.22 % | 3.52 % |
+
+5d was measured before the fix, right after 5b in the same run. It was not re-measured; while minimized nothing is drawn.
+
+**Bugs found with this file and fixed:**
+* **Blurred cover re-rendered on every animation frame.** The full-window cover blend (blur radius 70) was redrawn for every starfield and glow frame. With a real cover, private bytes reached 275–383 MB. The earlier WAV measurements had no cover, so they did not show it. The managed heap stayed at about 12 MB: these were native WPF render surfaces. Fix: `BitmapCache` on the cover layer in the main window and in the mini player, so the blur is rendered once per cover. Starfield only and Glow only without the cover blend measured 108 and 112 MB, confirming the cause. Pixel samples of the title bar show the cover tint still changes with the track.
+* **Latin titles in the Arabic UI were trimmed at the wrong end** (shown as "…Alexander rybak … tren"). Titles and artists now take their direction from their first strong letter (`TextDirection`, unit-tested), so a Latin title trims at its own end. Arabic titles are unchanged.
+* **The two-line title showed only one line.** `MaxHeight` 54 (mini player: 44) was smaller than two lines of IBM Plex Sans Arabic, which has tall line spacing. It is now 64 (54) and the full title fits on two lines.
+
+Seen, not changed: a 16:9 cover is shown cropped to the square cover frame (fill), as in most players.
+
 ## 6. Known limitations (M4)
 
 * **Default Apps listing on Windows 11 build 26300:** the per-user registration is correct and complete: the keys are present and the integration test passes. Even so, this build listed neither Samaia in Settings → Default apps nor Samaia in the .mp3 picker, even after restarting Settings and sending `SHCNE_ASSOCCHANGED`. Other projects report the same behaviour for HKCU-only registrations on recent Windows 11 builds; an HKLM (per-machine) registration is the usual workaround, but it needs administrator rights, which the spec rules out. Workaround for users: in the picker, use **"Choose an app on your PC"** and select `Samaia.exe`.

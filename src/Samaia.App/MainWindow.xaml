@@ -60,7 +60,9 @@
         <!-- ===== Background layers (bottom → top) ===== -->
         <Border x:Name="FallbackLayer" Background="{DynamicResource Brush.WindowFallback}" Visibility="Collapsed"/>
         <Border x:Name="TintLayer" Background="{DynamicResource Brush.GlassTint}" Opacity="{Binding GlassTintOpacity}" Visibility="Collapsed"/>
+        <!-- BitmapCache: the blur is rendered once per cover, not on every starfield/glow frame (was ~3x private memory). -->
         <Grid x:Name="CoverLayer" Opacity="0.32" IsHitTestVisible="False" ClipToBounds="True">
+            <Grid.CacheMode><BitmapCache/></Grid.CacheMode>
             <controls:CrossfadeImage x:Name="CoverBlend" Source="{Binding Artwork}" Instant="{Binding ReduceMotion}" Margin="-60">
                 <controls:CrossfadeImage.Effect><BlurEffect Radius="70" KernelType="Gaussian" RenderingBias="Performance"/></controls:CrossfadeImage.Effect>
             </controls:CrossfadeImage>
@@ -400,8 +402,8 @@
                             </Grid>
                         </Border>
                     </Grid>
-                    <TextBlock DockPanel.Dock="Top" Text="{Binding NowTitle}" FontSize="19" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" MaxHeight="54" TextTrimming="CharacterEllipsis"/>
-                    <TextBlock DockPanel.Dock="Top" Text="{Binding NowArtist}" TextAlignment="Center" Foreground="{DynamicResource Brush.Muted}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding NowTitle}" FlowDirection="{Binding NowTitle, Converter={x:Static local:TextFlowDirection.Instance}}" FontSize="19" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" MaxHeight="64" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding NowArtist}" FlowDirection="{Binding NowArtist, Converter={x:Static local:TextFlowDirection.Instance}}" TextAlignment="Center" Foreground="{DynamicResource Brush.Muted}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                     <TextBlock DockPanel.Dock="Top" Text="{Binding NowAlbum}" TextAlignment="Center" Foreground="{DynamicResource Brush.Muted}" Opacity="0.8" TextTrimming="CharacterEllipsis" Margin="0,0,0,6"/>
                     <Border Style="{StaticResource Card}" Padding="8,2,8,8">
                         <TabControl Style="{StaticResource FlatTabs}">
