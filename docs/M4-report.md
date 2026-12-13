@@ -153,6 +153,21 @@ Seen, not changed: a 16:9 cover is shown cropped to the square cover frame (fill
 
 Tried and reverted: caching the cover card's drop shadow (2.84 → 2.55 % and 2.96 → 2.85 %, within run-to-run noise). Smoothness at 20 redraws/s was judged from the arithmetic, not by eye; worth a look on your screen.
 
+## 5c. ReadyToRun experiment (spec 12.2: optional)
+
+Same profile plus `-p:PublishReadyToRun=true`, published to a separate folder; same MP3. The .NET and WPF framework assemblies already ship precompiled, so R2R only precompiles Samaia's own assemblies and the two libraries.
+
+| | Current (JIT) | ReadyToRun |
+|---|---|---|
+| Exe size | 163 MB | 228 MB |
+| Window visible, median of 5 alternating launches | 0.81 s | **0.66 s** |
+| CPU time used in the first 6 s | 2.00 s | 1.64 s |
+| 1 Idle, visible: private / working set | **92.1 / 163.5 MB** | 103.6 / 171.2 MB |
+| 3 Playback, effects off: private / CPU | **107.9 MB / 0.65 %** | 117.7 MB / 0.76 % |
+| 5b All effects: private / CPU | 157.1 MB / 2.50 % | 151.4 MB / 2.39 % |
+
+**Decision: not adopted.** R2R adds about 10 MB of private memory, which moves away from the 75 MB target. CPU is the same within run-to-run noise, and the only gain is 0.15 s at startup. It would also ship R2R-rewritten copies of the LGPL DLLs instead of the original files. Trimming was not tried: WPF trimming is unsupported, and the memory is native, not managed code. Run-to-run spread for 5b private bytes is large (120–157 MB across today's runs) because it depends on when the GC runs.
+
 ## 6. Known limitations (M4)
 
 * **Default Apps listing on Windows 11 build 26300:** the per-user registration is correct and complete: the keys are present and the integration test passes. Even so, this build listed neither Samaia in Settings → Default apps nor Samaia in the .mp3 picker, even after restarting Settings and sending `SHCNE_ASSOCCHANGED`. Other projects report the same behaviour for HKCU-only registrations on recent Windows 11 builds; an HKLM (per-machine) registration is the usual workaround, but it needs administrator rights, which the spec rules out. Workaround for users: in the picker, use **"Choose an app on your PC"** and select `Samaia.exe`.
