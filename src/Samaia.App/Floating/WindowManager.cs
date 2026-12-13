@@ -54,6 +54,7 @@ public sealed class WindowManager : IDisposable
         if (_vm.Theme != ThemeManager.Current) ThemeManager.Apply(_vm.Theme);
         _hotkeys ??= CreateHotkeys();
         RegisterHotkeys();
+        RestoreMainPlacement();
         _vm.RestoreMode(); // raises Mode → ApplyMode
         UpdateOverlay();
     }
@@ -125,6 +126,50 @@ public sealed class WindowManager : IDisposable
             ApplyGhost();
         }
         UpdateOverlay();
+    }
+
+    // Last Normal-state placement: while maximized/minimized the window rect is not the one to restore.
+    SavedPlacement? _lastNormal;
+    bool _maximizedBeforeMinimize;
+
+    void TrackMainPlacement()
+    {
+        if (_main.WindowState != WindowState.Normal) return;
+        var hwnd = new WindowInteropHelper(_main).Handle;
+        if (hwnd == 0) return;
+        var r = WindowBounds.Get(hwnd);
+        _lastNormal = new SavedPlacement(WindowPlacementCalculator.MonitorFor(r, _monitors.GetMonitors()).Id, r, _main.ActualWidth, _main.ActualHeight);
+    }
+
+    /// <summary>Puts the main window back where it was last session; falls back to the primary monitor if that monitor is gone.</summary>
+    void RestoreMainPlacement()
+    {
+        var hwnd = new WindowInteropHelper(_main).Handle;
+        if (_vm.MainPlacement is { } saved && hwnd != 0)
+        {
+            var (mon, r) = WindowPlacementCalculator.Restore(saved, _monitors.GetMonitors(), saved.WidthDip, saved.HeightDip, DockPosition.TopCenter, 16);
+            _main.Width = Math.Max(_main.MinWidth, r.Width / mon.Scale);
+            _main.Height = Math.Max(_main.MinHeight, r.Height / mon.Scale);
+            WindowBounds.MoveTo(hwnd, r.X, r.Y);
+            if (_vm.MainMaximized) _main.WindowState = WindowState.Maximized;
+        }
+        TrackMainPlacement();
+        // Deferred: during maximize, LocationChanged fires while WindowState still reads Normal.
+        _main.LocationChanged += (_, _) => _main.Dispatcher.BeginInvoke(TrackMainPlacement, System.Windows.Threading.DispatcherPriority.Background);
+        _main.SizeChanged += (_, _) => _main.Dispatcher.BeginInvoke(TrackMainPlacement, System.Windows.Threading.DispatcherPriority.Background);
+        _main.StateChanged += (_, _) =>
+        {
+            if (_main.WindowState == WindowState.Maximized) _maximizedBeforeMinimize = true;
+            else if (_main.WindowState == WindowState.Normal) { _maximizedBeforeMinimize = false; TrackMainPlacement(); }
+        };
+    }
+
+    /// <summary>Called on exit before the settings are saved.</summary>
+    public void SaveMainPlacement()
+    {
+        TrackMainPlacement();
+        bool maximized = _main.WindowState == WindowState.Maximized || (_main.WindowState == WindowState.Minimized && _maximizedBeforeMinimize);
+        _vm.SetMainPlacement(_lastNormal ?? _vm.MainPlacement, maximized);
     }
 
     void ApplyGhost()

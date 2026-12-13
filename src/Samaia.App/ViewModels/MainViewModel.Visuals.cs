@@ -151,6 +151,11 @@ public sealed partial class MainViewModel
         ? s with { MiniPlacement = placement, MiniDock = dock ?? s.MiniDock }
         : s with { PillPlacement = placement, PillDock = dock ?? s.PillDock });
 
+    internal SavedPlacement? MainPlacement => _settings.MainPlacement;
+    internal bool MainMaximized => _settings.MainMaximized;
+    /// <summary>Only updates memory: called on exit right before <see cref="ShutdownAsync"/> saves the settings.</summary>
+    internal void SetMainPlacement(SavedPlacement? placement, bool maximized) => _settings = _settings with { MainPlacement = placement, MainMaximized = maximized };
+
     internal void SetMiniSize(MiniPlayerSize size) => UpdateSettings(s => s with { MiniSize = size });
     internal void SetLyricsOverlayMonitor(string? id) => UpdateSettings(s => s with { LyricsOverlayMonitorId = id });
 

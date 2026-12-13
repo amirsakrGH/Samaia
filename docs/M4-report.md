@@ -76,10 +76,16 @@ CPU is the share of the **whole machine (12 logical CPUs)**; one fully busy core
 | 6 Library scan, 3000 FLAC in 30 folders, first scan | — | — | 773 ms total | — |
 | 6b Incremental rescan of the same 3000 files | 112 MB | — | 0.95 % (22 ms scan) | 6.38 % |
 | 7 Scrolling the 3000-row library | 112.9 MB | — | 0.37 % | 3.52 % |
+| 7b Idle, 3000-entry queue restored, cover shown, 30 s (2 runs) | 139.7 / 153.8 MB | 183 / 202 MB | 0.04–0.05 % | 0.26 % |
+| 7c Artwork browsing: Next ×200, one every 250 ms, each track with its own 500×500 cover, 50 s (2 runs) | 169.4 / 176.3 MB (max 184.9) | 216 MB | 4.2–4.4 % | 9.11 % |
 | 8a Mini-player, playing (starfield on), 2 runs | 120.6 / 124.0 MB | — | 2.43 / 2.44 % | — |
 | 8b Pill, playing | 119.7 MB | — | 1.70 % | — |
 
-"—" means the value was not recorded. Not measured: a 3000-entry queue and artwork browsing.
+"—" means the value was not recorded.
+
+**Scenario 7b/7c setup:** 3000 generated FLACs, each with its own embedded 500×500 PNG cover (about 260 KB) and its own title, artist and album. Startup with the 3000-entry queue: the window appears after **0.81 s**, the same as with an empty queue (2 runs each; a first cold-disk launch took 5.45 s). Each track change allocates about 12 MB of managed memory: the tag and cover read, the decoder, and the accent and blur work. During rapid skipping (4 tracks/s) this triggers frequent gen2 collections. Private bytes then swing between 230 and 400 MB because the GC keeps freed memory reserved; the swing stops when skipping stops. The managed heap stays at 10–19 MB, so this is not a leak. At normal listening (one track change every few minutes) it does not show up. The test tracks are a few seconds long, so after the 200 skips the player kept auto-advancing; this is why the settle phase is not reported as "idle".
+
+**GC settings tried for the memory target** (scenario 1 / 3, private bytes): default 91.7 / 103.8 MB; `GCConserveMemory=5` 91.1 / 103.9 MB (no effect); `GCgen0size=4 MB` 88.4 / 97.3 MB (−3 to −6 MB). Neither gets near 75 MB, so neither is adopted.
 
 **Against the budgets (spec 13.1):**
 * Audio-only playback below 2 %: **met** (0.76 % visible with effects off, 0.57 % minimized).
@@ -90,7 +96,7 @@ CPU is the share of the **whole machine (12 logical CPUs)**; one fully busy core
 
 ## 4b. Interpretation notes
 
-* Peaks of 3.5–6 % are single 1-second samples (startup work, scan bursts, the first frames after showing a window).
+* Peaks of 3.5–9 % are single 1-second samples (startup work, scan bursts, the first frames after showing a window).
 * The large-library test used 3000 copies of one tagged FLAC, so all tags are identical. Scan speed therefore reflects the file system, TagLib and SQLite, not unusual tag content.
 
 ## 5. Issues found and fixed during M4
@@ -99,6 +105,9 @@ CPU is the share of the **whole machine (12 logical CPUs)**; one fully busy core
 * The starfield drew frames while idle in the main window and in the mini-player (idle CPU 2.47 %). It now animates only during playback.
 * Ctrl+←/→ were still mirrored from the M2 RTL transport.
 * The file registration format was aligned with other per-user apps: empty `REG_SZ` OpenWith values, `Software\Clients\Media\Samaia\Capabilities`, and an unquoted icon path.
+
+* **Main window placement** is now persisted: position and size of the last normal state, plus maximized. It is restored on the same monitor, or on the primary monitor if that monitor is gone (same calculator as the floating windows). Verified by a script: a normal window on the primary monitor, a window on the second monitor, and maximize → restart → restore all come back to the exact pixel rectangle. A first version saved the maximized origin as the normal position, because `LocationChanged` fires before `WindowState` changes; tracking is now deferred until the state has settled.
+* **Measurement tool bug, found during this work:** `tools/perf/measure.py` used `with sqlite3.connect()`, which commits but does not close. It held the database open while the app ran. A scratch script with the same mistake restored a backup over the database while a write-ahead log was still pending, and the development database ended up malformed. The app then tried to quarantine the file, as designed, and could not, because the script held it open. The tool now closes its connections. The app's recovery path was rechecked with the actual damaged file (quarantined, fresh database created), and a regression test for damaged inner pages was added. The development profile's data was salvaged; 145 of 412 play-history rows could not be read.
 
 ## 6. Known limitations (M4)
 

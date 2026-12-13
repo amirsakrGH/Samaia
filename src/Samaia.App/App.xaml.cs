@@ -123,6 +123,7 @@ public partial class App : Application
         // Persist the session before the window goes away; a hung disk must not keep the app alive.
         e.Cancel = true;
         _shuttingDown = true;
+        _windows?.SaveMainPlacement();
         try { await _vm.ShutdownAsync().WaitAsync(TimeSpan.FromSeconds(3)); }
         catch (Exception ex) { Log.Warning(ex, "Saving session on exit failed"); }
         _windows?.Dispose(); // hotkeys unregistered, floating windows closed

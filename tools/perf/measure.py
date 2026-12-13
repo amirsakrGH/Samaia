@@ -4,7 +4,7 @@ Usage:  python -I tools/perf/measure.py <Samaia.exe> <long audio file> [warmup_s
 Settings are patched in %LOCALAPPDATA%\\Samaia\\samaia.db between runs (the app must not be running), and restored at the end.
 Only the standard library is used: CPU and memory come from GetProcessTimes / GetProcessMemoryInfo via ctypes.
 """
-import ctypes, ctypes.wintypes as wt, json, os, sqlite3, subprocess, sys, time
+import contextlib, ctypes, ctypes.wintypes as wt, json, os, sqlite3, subprocess, sys, time
 
 DB = os.path.expandvars(r"%LOCALAPPDATA%\Samaia\samaia.db")
 k32, u32, psapi = ctypes.windll.kernel32, ctypes.windll.user32, ctypes.windll.psapi
@@ -37,9 +37,19 @@ def main_window(pid):
     return found[0] if found else None
 
 
+@contextlib.contextmanager
+def db():
+    """Commits and CLOSES: sqlite3's own `with` only commits, and an open handle blocks Samaia's DB recovery."""
+    c = sqlite3.connect(DB)
+    try:
+        with c: yield c
+    finally:
+        c.close()
+
+
 def patch(base, **changes):
     s = dict(base); s.update(changes)
-    with sqlite3.connect(DB) as c:
+    with db() as c:
         c.execute("UPDATE settings SET value=? WHERE key='app'", (json.dumps(s),))
 
 
@@ -58,7 +68,7 @@ SCENARIOS = [  # name, settings, play?, minimize?
 
 
 def run(exe, audio, warmup, measure, only=None):
-    with sqlite3.connect(DB) as c:
+    with db() as c:
         original = c.execute("SELECT value FROM settings WHERE key='app'").fetchone()[0]
     base = json.loads(original)
     base.update(Mode="Full", AutoResumePlaybackOnStart=False, LowPowerRendering=False, StarfieldEnabled=True,
@@ -68,7 +78,7 @@ def run(exe, audio, warmup, measure, only=None):
         for name, changes, play, minimize in SCENARIOS:
             if only and name.split()[0] not in only: continue
             patch(base, **changes)
-            with sqlite3.connect(DB) as c:  # start from an empty queue so "idle" really is idle
+            with db() as c:  # start from an empty queue so "idle" really is idle
                 c.execute("DELETE FROM queue_items")
             proc = subprocess.Popen([exe] + ([audio] if play else []))
             time.sleep(3)
@@ -90,7 +100,7 @@ def run(exe, audio, warmup, measure, only=None):
             rows.append((name, sum(priv) / len(priv), max(priv), sum(ws) / len(ws), avg, peak))
             print(f"{name}: private {rows[-1][1]:.1f} MB, ws {rows[-1][3]:.1f} MB, cpu avg {avg:.2f}% peak {peak:.2f}%", flush=True)
     finally:
-        with sqlite3.connect(DB) as c:
+        with db() as c:
             c.execute("UPDATE settings SET value=? WHERE key='app'", (original,))
     print("\n| Scenario | Private bytes avg (max) | Working set avg | CPU avg | CPU peak (1 s) |\n|---|---|---|---|---|")
     for n, p, pm, w, a, pk in rows:

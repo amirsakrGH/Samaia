@@ -55,6 +55,9 @@ public sealed record AppSettings
     public int PillCollapseDelayMs { get; init; } = 600;
     public SavedPlacement? MiniPlacement { get; init; }
     public SavedPlacement? PillPlacement { get; init; }
+    /// <summary>Main window's last normal (not maximized) placement; null = default centred.</summary>
+    public SavedPlacement? MainPlacement { get; init; }
+    public bool MainMaximized { get; init; }
     public bool LyricsOverlayEnabled { get; init; }
     /// <summary>Minimizing the main window hides it to the tray icon instead of the taskbar.</summary>
     public bool MinimizeToTray { get; init; }

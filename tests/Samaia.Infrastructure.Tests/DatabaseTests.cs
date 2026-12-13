@@ -133,6 +133,7 @@ public sealed class DatabaseTests : IDisposable
         AssertSettings(new AppSettings(), await repo.LoadAsync(Ct));
         var s = new AppSettings { Language = AppLanguage.English, Volume = 0.3, OutputDeviceId = "{dev}", EqualizerGainsDb = [6, 5, 4, 2, 0, 0, 0, 0, 0, -3],
             Theme = AppTheme.Glass, Mode = PlayerMode.Pill, MinimizeToTray = true, MiniPlacement = new("\\\\?\\DISPLAY#X", new(-1920, 40, 340, 170), 340, 170),
+            MainPlacement = new("\\\\?\\DISPLAY#Y", new(100, 80, 1550, 975), 1240, 780), MainMaximized = true,
             Hotkeys = new() { [HotkeyAction.ToggleGhost] = "Ctrl+Shift+G" } };
         await repo.SaveAsync(s, Ct);
         AssertSettings(s, await repo.LoadAsync(Ct));
@@ -163,6 +164,32 @@ public sealed class DatabaseTests : IDisposable
         Assert.NotNull(db.QuarantinedPath);
         Assert.True(File.Exists(db.QuarantinedPath));
         Assert.Equal(2, db.SchemaVersion);
+    }
+
+    [Fact]
+    public void Database_with_damaged_inner_pages_is_quarantined()
+    {
+        // Valid header, damaged b-tree pages: opening works but quick_check throws "malformed".
+        var db = Create();
+        using (var c = db.Open())
+        using (var cmd = c.CreateCommand())
+        {
+            cmd.CommandText = "INSERT INTO settings(key, value) VALUES($k, $v)";
+            var k = cmd.Parameters.Add("$k", SqliteType.Text);
+            cmd.Parameters.AddWithValue("$v", new string('x', 500));
+            for (int i = 0; i < 200; i++) { k.Value = "k" + i; cmd.ExecuteNonQuery(); }
+        }
+        SqliteConnection.ClearAllPools();
+        using (var f = new FileStream(DbPath, FileMode.Open, FileAccess.Write))
+        {
+            f.Position = 4096 * 4;
+            f.Write(Enumerable.Repeat((byte)0x5A, 4096 * 8).ToArray());
+        }
+
+        var recovered = Create();
+        Assert.NotNull(recovered.QuarantinedPath);
+        Assert.True(File.Exists(recovered.QuarantinedPath));
+        Assert.Equal(2, recovered.SchemaVersion);
     }
 
     [Fact]
