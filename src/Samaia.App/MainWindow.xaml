@@ -282,6 +282,8 @@
                                         <ComboBoxItem Content="{DynamicResource S.BrowseFolders}"/>
                                     </ComboBox>
                                     <TextBlock DockPanel.Dock="Bottom" Text="{Binding ScanStatus}" TextWrapping="Wrap" Opacity="0.75" Margin="0,6,0,0"/>
+                                    <TextBlock DockPanel.Dock="Bottom" Text="{DynamicResource S.Msg.SearchTruncated}" TextWrapping="Wrap" Opacity="0.75" Margin="0,6,0,0"
+                                               Visibility="{Binding SearchTruncated, Converter={StaticResource BoolToVisibility}}"/>
                                     <ListBox ItemsSource="{Binding BrowseKeys}" SelectedItem="{Binding SelectedBrowseKey}"
                                              VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"/>
                                 </DockPanel>

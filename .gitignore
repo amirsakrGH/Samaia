@@ -6,3 +6,12 @@ obj/
 artifacts/
 TestResults/
 __pycache__/
+# personal audio dropped in the repo root for manual testing (test fixtures live in tests/fixtures)
+/*.mp3
+/*.flac
+/*.m4a
+/*.opus
+/*.ogg
+/*.wav
+/*.wma
+/*.aac

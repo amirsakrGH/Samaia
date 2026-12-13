@@ -37,12 +37,22 @@ public sealed partial class MainViewModel
     [ObservableProperty] int _queueIndex = -1;
     [ObservableProperty] bool _isScanning;
     [ObservableProperty] string _scanStatus = "";
+    /// <summary>The search hit its row limit, so more matches exist than are shown.</summary>
+    [ObservableProperty] bool _searchTruncated;
+
+    const int SearchLimit = 500;
+
+    void SetSearchResult(IReadOnlyList<Track> result)
+    {
+        _searchResult = result;
+        SearchTruncated = SearchText.ToFtsQuery(SearchQuery) is not null && result.Count >= SearchLimit; // an empty query lists everything
+        RefreshBrowseKeys();
+        ApplyBrowseFilter();
+    }
 
     async Task LoadLibraryAsync()
     {
-        _searchResult = await _s.Library.SearchAsync(SearchQuery);
-        RefreshBrowseKeys();
-        ApplyBrowseFilter();
+        SetSearchResult(await _s.Library.SearchAsync(SearchQuery, SearchLimit));
     }
 
     partial void OnSearchQueryChanged(string value) => _ = SearchDebouncedAsync();
@@ -54,11 +64,9 @@ public sealed partial class MainViewModel
         try
         {
             await Task.Delay(150, cts.Token); // typing burst → one query
-            var result = await _s.Library.SearchAsync(SearchQuery, ct: cts.Token);
+            var result = await _s.Library.SearchAsync(SearchQuery, SearchLimit, cts.Token);
             if (cts.IsCancellationRequested) return;
-            _searchResult = result;
-            RefreshBrowseKeys();
-            ApplyBrowseFilter();
+            SetSearchResult(result);
         }
         catch (OperationCanceledException) { }
         catch (Exception e) { Log.Warning(e, "Search failed"); }

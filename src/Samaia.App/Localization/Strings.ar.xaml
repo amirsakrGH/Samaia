@@ -78,6 +78,7 @@
     <sys:String x:Key="S.Msg.ScanProgress">جارٍ الفحص… {0} ملف، قُرئ {1}</sys:String>
     <sys:String x:Key="S.Msg.ScanDone">اكتمل الفحص: {0} جديد، {1} محدَّث، {2} غير متاح، {3} تعذّرت قراءته</sys:String>
     <sys:String x:Key="S.Msg.ScanCancelled">أُلغي الفحص</sys:String>
+    <sys:String x:Key="S.Msg.SearchTruncated">تظهر أول 500 نتيجة فقط، اكتب كلمات أكثر لتضييق البحث</sys:String>
     <sys:String x:Key="S.Msg.Exporting">جارٍ التصدير… {0:P0}</sys:String>
     <sys:String x:Key="S.Msg.Exported">تم التصدير: {0}</sys:String>
     <sys:String x:Key="S.Msg.ExportCancelled">أُلغي التصدير</sys:String>

@@ -78,6 +78,7 @@
     <sys:String x:Key="S.Msg.ScanProgress">Scanning… {0} files, {1} read</sys:String>
     <sys:String x:Key="S.Msg.ScanDone">Scan finished: {0} new, {1} updated, {2} unavailable, {3} unreadable</sys:String>
     <sys:String x:Key="S.Msg.ScanCancelled">Scan cancelled</sys:String>
+    <sys:String x:Key="S.Msg.SearchTruncated">Showing the first 500 matches only; add words to narrow the search</sys:String>
     <sys:String x:Key="S.Msg.Exporting">Exporting… {0:P0}</sys:String>
     <sys:String x:Key="S.Msg.Exported">Exported: {0}</sys:String>
     <sys:String x:Key="S.Msg.ExportCancelled">Export cancelled</sys:String>
