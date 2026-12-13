@@ -55,8 +55,14 @@ public sealed class Starfield : FrameworkElement
         }
     }
 
+    // Stars drift at most ~4 px/s and twinkle in 8 brightness steps, so 20 redraws/s look the same as 60 at a third of the cost.
+    const double MinRedrawSeconds = 1.0 / 20;
+    double _lastRedraw = double.NegativeInfinity;
+
     public void Advance(double seconds)
     {
+        if (seconds - _lastRedraw < MinRedrawSeconds && seconds >= _lastRedraw) return;
+        _lastRedraw = seconds;
         _time = seconds;
         InvalidateVisual();
     }

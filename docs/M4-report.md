@@ -91,7 +91,7 @@ CPU is the share of the **whole machine (12 logical CPUs)**; one fully busy core
 * Audio-only playback below 2 %: **met** (0.76 % visible with effects off, 0.57 % minimized).
 * Idle/minimized below 0.5 %: **met** (0.04–0.05 %).
 * Memory below 75 MB: **not met**. Minimal case: 91 MB private, 164 MB working set. The managed heap is only about 12 MB (DIAG log). The rest is native and runtime: WPF/milcore and Direct3D, the Fluent theme resources, JIT-compiled code (ReadyToRun is off by spec), font caches, and the WASAPI and decoder buffers while playing. Lowering it further would take ReadyToRun or trimming experiments, which spec 12.2 defers.
-* Visual effects at 60 FPS cost about 1.5–2.4 % of the machine each (about 20–30 % of one core). Most of this is WPF composing a full window frame at 60 FPS, not our per-frame code, which only sets a few properties or draws 140 ellipses. Low-power (30 FPS) saves about 1 percentage point. These scenarios have no separate budget. Users who want the minimum can turn effects off or use Low-power; the numbers above let them judge.
+* Visual effects at 60 FPS cost about 1.5–2.4 % of the machine each (measured before the starfield change in section 5b, which brings all effects to about 2.2 %) (about 20–30 % of one core). Most of this is WPF composing a full window frame at 60 FPS, not our per-frame code, which only sets a few properties or draws 140 ellipses. Low-power (30 FPS) saves about 1 percentage point. These scenarios have no separate budget. Users who want the minimum can turn effects off or use Low-power; the numbers above let them judge.
 * Allocations (`SAMAIA_DIAG`): idle about 5 KB/s. During playback with effects, about 172 KB/s on average (about 450 KB/s at most), mostly WPF render data from the starfield's `OnRender`. During the measured playback there were 5 gen0 collections and none in gen1 or gen2. The audio callback allocates nothing (M0/M1 design, unchanged). No playback errors or warnings were logged.
 
 ## 4b. Interpretation notes
@@ -140,6 +140,18 @@ File: MP3, 192 kbps, 48 kHz joint stereo, 2:17, ID3v2.3, Latin title, an artist 
 * **The two-line title showed only one line.** `MaxHeight` 54 (mini player: 44) was smaller than two lines of IBM Plex Sans Arabic, which has tall line spacing. It is now 64 (54) and the full title fits on two lines.
 
 Seen, not changed: a 16:9 cover is shown cropped to the square cover frame (fill), as in most players.
+
+**Speed:** 1.25× moved the position from 0:12 to 0:25 in about 10.3 s (a ratio of about 1.26). Reset to 1.00× afterwards; no warnings in the log for the whole session.
+
+**Starfield redraw rate (follow-up):** the stars drift at most about 4 px/s and twinkle in 8 brightness steps, so redrawing them 60 times a second produced nearly identical frames. They now redraw at most 20 times a second (under 0.2 px of movement per step); the glow and the rest of the UI keep 60 FPS. Same MP3, 15 s warm-up, 45 s:
+
+| Scenario | CPU before | CPU after |
+|---|---|---|
+| 4 Starfield only | 2.84 % | **1.60 %** |
+| 5b All effects (default) | 2.96 % | **2.23 %** |
+| 8a Mini-player | 2.22 % | **1.37 %** |
+
+Tried and reverted: caching the cover card's drop shadow (2.84 → 2.55 % and 2.96 → 2.85 %, within run-to-run noise). Smoothness at 20 redraws/s was judged from the arithmetic, not by eye; worth a look on your screen.
 
 ## 6. Known limitations (M4)
 
