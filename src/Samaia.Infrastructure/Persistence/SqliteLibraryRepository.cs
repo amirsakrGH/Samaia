@@ -21,20 +21,61 @@ public sealed class SqliteLibraryRepository(SamaiaDatabase db) : ILibraryReposit
         return list;
     }, ct);
 
+    /// <summary>
+    /// Adds a library folder. Folders never nest (a track belongs to one folder, so nesting made every rescan re-read
+    /// the shared files): a folder inside an existing one returns that one; a folder above existing ones absorbs them.
+    /// </summary>
     public Task<LibraryFolder> AddFolderAsync(string path, CancellationToken ct = default) => Run(c =>
     {
-        string full = Path.GetFullPath(path);
+        string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        using var tx = c.BeginTransaction();
+        var existing = new List<(long Id, string Path)>();
+        using (var list = c.CreateCommand())
+        {
+            list.Transaction = tx;
+            list.CommandText = "SELECT id, path FROM library_folders";
+            using var r = list.ExecuteReader();
+            while (r.Read()) existing.Add((r.GetInt64(0), r.GetString(1)));
+        }
+        if (existing.FirstOrDefault(f => IsSameOrInside(full, f.Path)) is { Path: not null } parent) full = parent.Path;
+
         using var cmd = c.CreateCommand();
-        cmd.CommandText = """
-            INSERT INTO library_folders(path, added_utc) VALUES($p, $t) ON CONFLICT(path) DO NOTHING;
-            SELECT id, path, added_utc, last_scan_utc, is_available FROM library_folders WHERE path = $p;
-            """;
+        cmd.Transaction = tx;
+        cmd.CommandText = "INSERT INTO library_folders(path, added_utc) VALUES($p, $t) ON CONFLICT(path) DO NOTHING; SELECT id FROM library_folders WHERE path = $p;";
         cmd.Parameters.AddWithValue("$p", full);
         cmd.Parameters.AddWithValue("$t", FormatUtc(DateTime.UtcNow));
-        using var r = cmd.ExecuteReader();
-        r.Read();
-        return new LibraryFolder(r.GetInt64(0), r.GetString(1), ParseUtc(r.GetString(2)), r.IsDBNull(3) ? null : ParseUtc(r.GetString(3)), r.GetInt64(4) != 0);
+        long id = (long)cmd.ExecuteScalar()!;
+
+        foreach (var child in existing.Where(f => f.Id != id && IsSameOrInside(f.Path, full)))
+        {
+            using var move = c.CreateCommand();
+            move.Transaction = tx;
+            move.CommandText = "UPDATE tracks SET folder_id = $id WHERE folder_id = $child; DELETE FROM library_folders WHERE id = $child;";
+            move.Parameters.AddWithValue("$id", id);
+            move.Parameters.AddWithValue("$child", child.Id);
+            move.ExecuteNonQuery();
+        }
+
+        using var get = c.CreateCommand();
+        get.Transaction = tx;
+        get.CommandText = "SELECT id, path, added_utc, last_scan_utc, is_available FROM library_folders WHERE id = $id";
+        get.Parameters.AddWithValue("$id", id);
+        LibraryFolder folder;
+        using (var r = get.ExecuteReader())
+        {
+            r.Read();
+            folder = new LibraryFolder(r.GetInt64(0), r.GetString(1), ParseUtc(r.GetString(2)), r.IsDBNull(3) ? null : ParseUtc(r.GetString(3)), r.GetInt64(4) != 0);
+        }
+        tx.Commit();
+        return folder;
     }, ct);
+
+    static bool IsSameOrInside(string path, string folder)
+    {
+        folder = Path.TrimEndingDirectorySeparator(folder);
+        return path.Equals(folder, StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+    }
 
     public Task RemoveFolderAsync(long folderId, CancellationToken ct = default) => Run(c =>
     {

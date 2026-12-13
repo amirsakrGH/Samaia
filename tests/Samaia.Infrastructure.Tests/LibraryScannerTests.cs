@@ -84,6 +84,25 @@ public sealed class LibraryScannerTests : IDisposable
     }
 
     [Fact]
+    public async Task Nested_folders_merge_so_rescans_stay_incremental()
+    {
+        string quran = Path.Combine(_media, "القرآن الكريم");
+        var child = await _repo.AddFolderAsync(quran, Ct);
+        await _scanner.ScanAsync(child, false, null, Ct);
+
+        var parent = await _repo.AddFolderAsync(_media + Path.DirectorySeparatorChar, Ct); // absorbs the child, keeps its tracks
+        Assert.Equal(_media, parent.Path);
+        Assert.Equal(parent.Id, Assert.Single(await _repo.GetFoldersAsync(Ct)).Id);
+        var first = await _scanner.ScanAsync(parent, false, null, Ct);
+        Assert.Equal((2, 2), (first.Added, first.Unchanged)); // the child's two files are not re-read
+
+        var inside = await _repo.AddFolderAsync(Path.Combine(quran, "nested"), Ct); // inside an existing folder: same folder
+        Assert.Equal(parent.Id, inside.Id);
+        var again = await _scanner.ScanAsync(inside, false, null, Ct);
+        Assert.Equal((0, 0, 4), (again.Added, again.Updated, again.Unchanged));
+    }
+
+    [Fact]
     public async Task Missing_folder_keeps_records_and_flags_unavailable()
     {
         var folder = await _repo.AddFolderAsync(_media, Ct);

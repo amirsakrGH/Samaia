@@ -44,6 +44,20 @@ public class IpcMessageTests
     }
 
     [Fact]
+    public void Many_long_arabic_paths_are_split_into_messages_that_all_serialize()
+    {
+        var paths = Enumerable.Range(0, 1200).Select(i => $@"C:\المكتبة\القرآن الكريم كاملا\الشيخ عبد الباسط عبد الصمد\سورة رقم {i}.mp3").ToList();
+        var batches = IpcMessage.Batches(paths).ToList();
+        Assert.True(batches.Count > 1);
+        Assert.All(batches, b => { Assert.Equal(IpcCommand.Open, b.Command); Assert.True(b.Paths.Count <= IpcMessage.MaxPaths); b.Serialize(); });
+        Assert.Equal(paths, batches.SelectMany(b => b.Paths));
+    }
+
+    [Fact]
+    public void No_paths_is_a_single_activate()
+        => Assert.Equal(IpcCommand.Activate, Assert.Single(IpcMessage.Batches([])).Command);
+
+    [Fact]
     public void Caps_path_count()
     {
         var paths = Enumerable.Range(0, 2000).Select(i => $"\"C:\\\\{i}.mp3\"");

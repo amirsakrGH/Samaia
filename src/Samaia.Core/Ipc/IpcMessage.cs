@@ -17,6 +17,32 @@ public sealed record IpcMessage(IpcCommand Command, IReadOnlyList<string> Paths)
     public const int MaxBytes = 64 * 1024;
     public const int MaxPaths = 500;
 
+    /// <summary>
+    /// Splits an Open into as many messages as needed so each fits <see cref="MaxBytes"/> and <see cref="MaxPaths"/>
+    /// (Arabic paths are escaped to 6 bytes per letter). A path too long to fit any message is dropped.
+    /// </summary>
+    public static IEnumerable<IpcMessage> Batches(IReadOnlyList<string> paths)
+    {
+        if (paths.Count == 0) { yield return new IpcMessage(IpcCommand.Activate, []); yield break; }
+        const int Envelope = 64; // {"v":1,"cmd":"open","paths":[]} plus slack
+        var batch = new List<string>();
+        int size = Envelope;
+        foreach (var p in paths)
+        {
+            int cost = JsonEncodedText.Encode(p).EncodedUtf8Bytes.Length + 3; // quotes + comma
+            if (Envelope + cost > MaxBytes) continue;
+            if (batch.Count == MaxPaths || size + cost > MaxBytes)
+            {
+                yield return new IpcMessage(IpcCommand.Open, batch);
+                batch = [];
+                size = Envelope;
+            }
+            batch.Add(p);
+            size += cost;
+        }
+        if (batch.Count > 0) yield return new IpcMessage(IpcCommand.Open, batch);
+    }
+
     public byte[] Serialize()
     {
         var json = JsonSerializer.SerializeToUtf8Bytes(new Wire(Version, Command == IpcCommand.Open ? "open" : "activate", [.. Paths]));

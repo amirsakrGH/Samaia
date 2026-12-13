@@ -30,6 +30,7 @@ public partial class App : Application
     Samaia.App.Floating.WindowManager? _windows;
     Samaia.App.Shell.ShellIntegration? _shell;
     DateTime _lastOpenUtc;
+    List<IpcMessage>? _pendingMessages = [];
     bool _shuttingDown;
 
     static string DataDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Samaia");
@@ -46,14 +47,25 @@ public partial class App : Application
         _instance = new SingleInstance();
         if (!_instance.IsPrimary)
         {
-            var msg = new IpcMessage(files.Count > 0 ? IpcCommand.Open : IpcCommand.Activate, files);
-            if (await _instance.SendToPrimaryAsync(msg, TimeSpan.FromSeconds(5)))
+            bool sent = false;
+            foreach (var msg in IpcMessage.Batches(files)) // large drops need several messages
+            {
+                if (!await _instance.SendToPrimaryAsync(msg, TimeSpan.FromSeconds(5))) break;
+                sent = true;
+            }
+            if (sent)
             {
                 Log.Information("Handed {Count} file(s) to the running instance", files.Count);
                 Shutdown();
                 return;
             }
             Log.Warning("Running instance did not answer; starting a standalone window");
+        }
+        else
+        {
+            // Listen before the slow part of startup (database, window) so a second launch never times out and
+            // opens its own window; messages wait in _pendingMessages until the session is loaded.
+            _instance.StartServer(m => Dispatcher.BeginInvoke(() => OnInstanceMessage(m)));
         }
 
         try
@@ -92,11 +104,14 @@ public partial class App : Application
         window.Show();
         _shell = new Samaia.App.Shell.ShellIntegration(window, _vm);
 
-        if (_instance.IsPrimary)
-            _instance.StartServer(m => Dispatcher.BeginInvoke(() => OnInstanceMessage(m, window)));
-
         try { await _vm.InitializeAsync(files); }
         catch (Exception ex) { Log.Error(ex, "Initial load failed"); }
+
+        if (_pendingMessages is { } pending)
+        {
+            _pendingMessages = null;
+            foreach (var m in pending) OnInstanceMessage(m);
+        }
     }
 
     /// <summary>Shell arguments may be relative to the caller's directory; IPC itself only carries absolute paths.</summary>
@@ -106,8 +121,10 @@ public partial class App : Application
         catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException) { return arg; }
     }
 
-    void OnInstanceMessage(IpcMessage message, MainWindow window)
+    void OnInstanceMessage(IpcMessage message)
     {
+        if (_pendingMessages is not null) { _pendingMessages.Add(message); return; } // still starting up
+        if (MainWindow is not MainWindow window) return;
         window.BringToFront();
         if (message.Command != IpcCommand.Open || _vm is null) return;
         // Explorer starts one process per selected file: the first one plays, the rest of the burst is queued after it.

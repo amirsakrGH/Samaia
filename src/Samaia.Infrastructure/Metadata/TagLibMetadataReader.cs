@@ -16,8 +16,7 @@ public sealed class TagLibMetadataReader : IMetadataReader
                 t.Track > 0 ? (int)t.Track : null, t.Disc > 0 ? (int)t.Disc : null, t.Year > 0 ? (int)t.Year : null,
                 Clean(t.FirstGenre), f.Properties?.Duration ?? TimeSpan.Zero, t.Pictures is { Length: > 0 });
         }
-        catch (Exception e) when (e is TagLib.CorruptFileException or TagLib.UnsupportedFormatException or IOException
-                                      or UnauthorizedAccessException or ArgumentException or NullReferenceException or IndexOutOfRangeException or OverflowException)
+        catch (Exception e) when (e is not OutOfMemoryException) // TagLib throws many types on malformed files
         {
             // Damaged or unknown tags must never stop a scan (spec 5.1): file-name fallback, unknown duration.
             return new TrackMetadata(null, null, null, null, null, null, null, null, TimeSpan.Zero, false);
@@ -34,7 +33,7 @@ public sealed class TagLibMetadataReader : IMetadataReader
             var front = pics.FirstOrDefault(p => p.Type == TagLib.PictureType.FrontCover) ?? pics[0];
             return front.Data?.Data;
         }
-        catch (Exception e) when (e is TagLib.CorruptFileException or TagLib.UnsupportedFormatException or IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception e) when (e is not OutOfMemoryException)
         {
             return null;
         }
