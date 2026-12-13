@@ -27,7 +27,7 @@
     <sys:String x:Key="S.ColFile">الملف</sys:String>
     <sys:String x:Key="S.Queue">قائمة الانتظار</sys:String>
     <sys:String x:Key="S.Lyrics">الكلمات</sys:String>
-    <sys:String x:Key="S.NoLyrics">لا توجد كلمات متزامنة (ملف .lrc بنفس الاسم)</sys:String>
+    <sys:String x:Key="S.NoLyrics">لا توجد كلمات متزامنة (ملف بامتداد lrc بنفس اسم الأغنية)</sys:String>
     <sys:String x:Key="S.NothingPlaying">لا يوجد تشغيل</sys:String>
     <sys:String x:Key="S.Previous">السابق</sys:String>
     <sys:String x:Key="S.PlayPause">تشغيل / إيقاف مؤقت</sys:String>
@@ -75,6 +75,8 @@
     <sys:String x:Key="S.ResumeMinutes">الاستئناف التلقائي للملفات الأطول من (دقيقة)</sys:String>
     <sys:String x:Key="S.ResumeEnabled">تذكّر موضع الاستماع</sys:String>
     <sys:String x:Key="S.AutoResume">متابعة التشغيل تلقائيًا عند الفتح</sys:String>
+    <sys:String x:Key="S.Msg.ConfirmDeletePlaylist">حذف قائمة التشغيل «{0}»؟ لا يمكن التراجع عن ذلك، والملفات نفسها لن تُحذف.</sys:String>
+    <sys:String x:Key="S.Msg.ConfirmClearHistory">مسح سجل الاستماع كله؟ لا يمكن التراجع عن ذلك.</sys:String>
     <sys:String x:Key="S.Msg.ScanProgress">جارٍ الفحص… {0} ملف، قُرئ {1}</sys:String>
     <sys:String x:Key="S.Msg.ScanDone">اكتمل الفحص: {0} جديد، {1} محدَّث، {2} غير متاح، {3} تعذّرت قراءته</sys:String>
     <sys:String x:Key="S.Msg.ScanCancelled">أُلغي الفحص</sys:String>

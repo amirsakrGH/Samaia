@@ -26,6 +26,9 @@ public sealed class CrossfadeImage : Grid
         foreach (var img in new[] { _back, _front })
         {
             img.Stretch = Stretch.UniformToFill;
+            // A non-square cover overflows its box; centred, it is cropped evenly (Stretch alignment pinned it to the start edge, which flips in RTL).
+            img.HorizontalAlignment = HorizontalAlignment.Center;
+            img.VerticalAlignment = VerticalAlignment.Center;
             RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
             img.RenderTransformOrigin = new Point(0.5, 0.5);
             img.RenderTransform = new ScaleTransform(1, 1);

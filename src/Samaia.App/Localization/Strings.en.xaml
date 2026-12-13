@@ -75,6 +75,8 @@
     <sys:String x:Key="S.ResumeMinutes">Auto-resume files longer than (min)</sys:String>
     <sys:String x:Key="S.ResumeEnabled">Remember listening position</sys:String>
     <sys:String x:Key="S.AutoResume">Resume playback automatically on start</sys:String>
+    <sys:String x:Key="S.Msg.ConfirmDeletePlaylist">Delete the playlist "{0}"? This cannot be undone; the audio files themselves are not deleted.</sys:String>
+    <sys:String x:Key="S.Msg.ConfirmClearHistory">Clear the whole listening history? This cannot be undone.</sys:String>
     <sys:String x:Key="S.Msg.ScanProgress">Scanning… {0} files, {1} read</sys:String>
     <sys:String x:Key="S.Msg.ScanDone">Scan finished: {0} new, {1} updated, {2} unavailable, {3} unreadable</sys:String>
     <sys:String x:Key="S.Msg.ScanCancelled">Scan cancelled</sys:String>

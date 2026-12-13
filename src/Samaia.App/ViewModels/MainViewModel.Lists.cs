@@ -103,6 +103,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     async Task ClearHistory()
     {
+        if (!Confirm(Loc.Get("Msg.ConfirmClearHistory"))) return;
         await Guard(_s.History.ClearAsync(), "Clearing history");
         History.Clear();
         _historyId = null;
@@ -188,9 +189,20 @@ public sealed partial class MainViewModel
     [RelayCommand]
     async Task DeletePlaylist(PlaylistRow? p)
     {
-        if (p is null) return;
+        if (p is null || !Confirm(Loc.Format("Msg.ConfirmDeletePlaylist", p.Playlist.Name))) return;
         await Guard(_s.Playlists.DeleteAsync(p.Playlist.Id), "Deleting playlist");
         Playlists.Remove(p);
+    }
+
+    /// <summary>Asks before a deletion that has no undo.</summary>
+    static bool Confirm(string message)
+    {
+        var options = Loc.Language == Core.Models.AppLanguage.Arabic ? System.Windows.MessageBoxOptions.RtlReading : System.Windows.MessageBoxOptions.None;
+        var owner = System.Windows.Application.Current?.MainWindow;
+        return (owner is null
+            ? System.Windows.MessageBox.Show(message, Loc.Get("AppName"), System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question, System.Windows.MessageBoxResult.No, options)
+            : System.Windows.MessageBox.Show(owner, message, Loc.Get("AppName"), System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question, System.Windows.MessageBoxResult.No, options))
+            == System.Windows.MessageBoxResult.Yes;
     }
 
     internal void SavePlaylistName(Playlist p) => _ = Guard(_s.Playlists.RenameAsync(p.Id, p.Name), "Renaming playlist");
