@@ -47,7 +47,7 @@ public sealed partial class MainViewModel
     [ObservableProperty] int _pillCollapseDelayMs = 600;
     [ObservableProperty] bool _lyricsOverlayEnabled;
     [ObservableProperty] bool _minimizeToTray;
-    [ObservableProperty] bool _libraryPinned = true;
+    [ObservableProperty] bool _libraryPinned;
     /// <summary>Library opened on demand while it is not pinned (not persisted).</summary>
     [ObservableProperty] bool _isLibraryOpen;
     [ObservableProperty] PlayerMode _mode = PlayerMode.Full;

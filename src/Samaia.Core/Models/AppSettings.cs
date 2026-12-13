@@ -62,7 +62,7 @@ public sealed record AppSettings
     /// <summary>Minimizing the main window hides it to the tray icon instead of the taskbar.</summary>
     public bool MinimizeToTray { get; init; }
     /// <summary>Library panel always shown; false = hidden until opened, with now-playing centred.</summary>
-    public bool LibraryPinned { get; init; } = true;
+    public bool LibraryPinned { get; init; }
     /// <summary>Monitor for the lyrics overlay; null = the monitor of the active player window.</summary>
     public string? LyricsOverlayMonitorId { get; init; }
 
