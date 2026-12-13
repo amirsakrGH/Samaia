@@ -26,6 +26,8 @@
     <Geometry x:Key="Icon.Bookmark">M 7,3.5 H 17 V 20.5 L 12,16.5 L 7,20.5 Z</Geometry>
     <Geometry x:Key="Icon.Equalizer">M 6,4 V 20 M 12,4 V 20 M 18,4 V 20 M 3.5,14 H 8.5 M 9.5,8 H 14.5 M 15.5,16 H 20.5</Geometry>
     <Geometry x:Key="Icon.Sleep">M 19.5,14.5 A 8,8 0 1 1 9.5,4.5 A 6.5,6.5 0 0 0 19.5,14.5 Z</Geometry>
+    <Geometry x:Key="Icon.Present">M 4,9 V 4 H 9 M 15,4 H 20 V 9 M 20,15 V 20 H 15 M 9,20 H 4 V 15</Geometry>
+    <Geometry x:Key="Icon.ExitPresent">M 9,4 V 9 H 4 M 20,9 H 15 V 4 M 15,20 V 15 H 20 M 4,15 H 9 V 20</Geometry>
     <Geometry x:Key="Icon.Library">M 5,4 V 20 M 9.5,4 V 20 M 14,5 L 19,19.5</Geometry>
     <Geometry x:Key="Icon.Lyrics">M 4,6 H 20 M 4,10.5 H 16 M 4,15 H 20 M 4,19.5 H 13</Geometry>
 

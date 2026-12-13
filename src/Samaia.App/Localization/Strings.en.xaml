@@ -26,6 +26,8 @@
     <sys:String x:Key="S.ColNote">Note</sys:String>
     <sys:String x:Key="S.ColFile">File</sys:String>
     <sys:String x:Key="S.Queue">Queue</sys:String>
+    <sys:String x:Key="S.Presentation">Presentation mode (F11)</sys:String>
+    <sys:String x:Key="S.ExitPresentation">Exit presentation mode (Esc)</sys:String>
     <sys:String x:Key="S.Lyrics">Lyrics</sys:String>
     <sys:String x:Key="S.NoLyrics">No synced lyrics (.lrc with the same name)</sys:String>
     <sys:String x:Key="S.NothingPlaying">Nothing playing</sys:String>

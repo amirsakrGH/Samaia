@@ -134,7 +134,7 @@ public sealed class WindowManager : IDisposable
 
     void TrackMainPlacement()
     {
-        if (_main.WindowState != WindowState.Normal) return;
+        if (_main.WindowState != WindowState.Normal || _main.InPresentation) return;
         var hwnd = new WindowInteropHelper(_main).Handle;
         if (hwnd == 0) return;
         var r = WindowBounds.Get(hwnd);

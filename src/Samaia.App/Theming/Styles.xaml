@@ -161,6 +161,28 @@
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
+    <!-- Presentation mode: large quiet lines, the current one at full strength (no box, no accent wash). -->
+    <Style x:Key="StageLyricLine" TargetType="ListBoxItem">
+        <Setter Property="Opacity" Value="0.3"/>
+        <Setter Property="FontSize" Value="28"/>
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border Background="Transparent" Padding="0,10"><ContentPresenter/></Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value="0.55"/></Trigger>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Opacity" Value="1"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <Style x:Key="LyricLineItem" TargetType="ListBoxItem">
         <Setter Property="Opacity" Value="0.55"/>
         <Setter Property="FontSize" Value="15"/>

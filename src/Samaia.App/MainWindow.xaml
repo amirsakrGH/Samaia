@@ -113,6 +113,9 @@
                                   Visibility="{Binding LibraryPinned, Converter={StaticResource InvBoolToVis}}">
                         <Path Data="{StaticResource Icon.Library}" Style="{StaticResource IconStroke}"/>
                     </ToggleButton>
+                    <Button Style="{StaticResource IconButton}" Click="Presentation_Click" ToolTip="{DynamicResource S.Presentation}" AutomationProperties.Name="{DynamicResource S.Presentation}">
+                        <Path Data="{StaticResource Icon.Present}" Style="{StaticResource IconStroke}"/>
+                    </Button>
                     <Button Style="{StaticResource IconButton}" Command="{Binding ShowMiniCommand}" ToolTip="{DynamicResource S.MiniPlayer}" AutomationProperties.Name="{DynamicResource S.MiniPlayer}">
                         <Path Data="{StaticResource Icon.Mini}" Style="{StaticResource IconStroke}"/>
                     </Button>
@@ -686,6 +689,95 @@
                     </StackPanel>
                 </Border>
             </Popup>
+        </Grid>
+
+        <!-- ===== Presentation mode (F11): cover and lyrics only; the controls appear while the mouse moves ===== -->
+        <Grid x:Name="Stage" Visibility="Collapsed" Background="Transparent" Focusable="True" FocusVisualStyle="{x:Null}"
+              MouseMove="Stage_MouseMove" SizeChanged="Stage_SizeChanged">
+            <Grid Margin="56,48,56,128">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition x:Name="StageLyricsColumn" Width="1.2*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel x:Name="StageNow" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,24,0">
+                    <Border x:Name="StageCover" Width="380" Height="380" CornerRadius="22" ClipToBounds="True" Background="{DynamicResource Brush.Panel}">
+                        <Border.Effect><DropShadowEffect BlurRadius="44" ShadowDepth="10" Opacity="0.45"/></Border.Effect>
+                        <Grid>
+                            <Image Source="{StaticResource Logo.Icon}" Width="200" Height="200" Opacity="0.85"
+                                   Visibility="{Binding Artwork, Converter={x:Static local:NotNullToVisibility.Inverse}}"/>
+                            <controls:CrossfadeImage Source="{Binding Artwork}" Instant="{Binding ReduceMotion}"/>
+                        </Grid>
+                    </Border>
+                    <TextBlock Text="{Binding NowTitle}" FlowDirection="{Binding NowTitle, Converter={x:Static local:TextFlowDirection.Instance}}"
+                               FontSize="26" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                               MaxWidth="{Binding ActualWidth, ElementName=StageCover}" MaxHeight="84" Margin="0,24,0,0"/>
+                    <TextBlock Text="{Binding NowArtist}" FlowDirection="{Binding NowArtist, Converter={x:Static local:TextFlowDirection.Instance}}"
+                               FontSize="17" TextAlignment="Center" Foreground="{DynamicResource Brush.Muted}" TextTrimming="CharacterEllipsis"
+                               MaxWidth="{Binding ActualWidth, ElementName=StageCover}" Margin="0,4,0,0"/>
+                </StackPanel>
+                <ListBox x:Name="StageLyrics" Grid.Column="1" ItemsSource="{Binding LyricLines}" SelectedIndex="{Binding LyricIndex, Mode=OneWay}"
+                         ItemContainerStyle="{StaticResource StageLyricLine}" HorizontalContentAlignment="Stretch"
+                         Background="Transparent" BorderThickness="0" Focusable="False"
+                         ScrollViewer.CanContentScroll="False" ScrollViewer.VerticalScrollBarVisibility="Hidden" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                         SelectionChanged="StageLyrics_SelectionChanged" MouseDoubleClick="LyricsList_MouseDoubleClick"
+                         Visibility="{Binding HasLyrics, Converter={StaticResource BoolToVis}}" AutomationProperties.Name="{DynamicResource S.Lyrics}">
+                    <ListBox.OpacityMask>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="Transparent" Offset="0"/>
+                            <GradientStop Color="Black" Offset="0.2"/>
+                            <GradientStop Color="Black" Offset="0.8"/>
+                            <GradientStop Color="Transparent" Offset="1"/>
+                        </LinearGradientBrush>
+                    </ListBox.OpacityMask>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" TextAlignment="Center"
+                                       FontSize="{Binding FontSize, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                       FlowDirection="{Binding Text, Converter={x:Static local:TextFlowDirection.Instance}}"/>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+
+            <Border x:Name="StageBar" Style="{StaticResource Card}" CornerRadius="18" Padding="18,10" Width="620"
+                    VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,28" Opacity="0" IsHitTestVisible="False">
+                <Border.Effect><DropShadowEffect BlurRadius="30" ShadowDepth="6" Opacity="0.35"/></Border.Effect>
+                <StackPanel>
+                    <DockPanel FlowDirection="LeftToRight">
+                        <TextBlock DockPanel.Dock="Left" Text="{Binding PositionText}" Width="56" TextAlignment="Center" VerticalAlignment="Center" Opacity="0.8"/>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding DurationText}" Width="56" TextAlignment="Center" VerticalAlignment="Center" Opacity="0.8"/>
+                        <Slider Minimum="0" Maximum="{Binding SeekMaximum}" Value="{Binding PositionSeconds}" IsMoveToPointEnabled="True" VerticalAlignment="Center"
+                                SmallChange="5" LargeChange="30" Thumb.DragStarted="SeekSlider_DragStarted" Thumb.DragCompleted="SeekSlider_DragCompleted"
+                                AutomationProperties.Name="{DynamicResource S.Seek}"/>
+                    </DockPanel>
+                    <Grid Margin="0,4,0,0">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" FlowDirection="LeftToRight">
+                            <Button Style="{StaticResource IconButton}" Command="{Binding PreviousCommand}" ToolTip="{DynamicResource S.Previous}" AutomationProperties.Name="{DynamicResource S.Previous}">
+                                <Path Data="{StaticResource Icon.Previous}" Style="{StaticResource IconFill}"/>
+                            </Button>
+                            <Button Style="{StaticResource IconButton}" Command="{Binding SkipBackCommand}" ToolTip="{DynamicResource S.Back10}" AutomationProperties.Name="{DynamicResource S.Back10}">
+                                <Grid><Path Data="{StaticResource Icon.Back}" Style="{StaticResource IconStroke}" Width="22" Height="22"/><TextBlock Text="10" FontSize="8" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
+                            </Button>
+                            <Button Style="{StaticResource PlayButton}" Command="{Binding PlayPauseCommand}" Margin="6,0" ToolTip="{DynamicResource S.PlayPause}" AutomationProperties.Name="{DynamicResource S.PlayPause}">
+                                <Grid Width="22" Height="22">
+                                    <Path Data="{StaticResource Icon.Play}" Fill="{DynamicResource Brush.OnAccent}" Stretch="Uniform" Visibility="{Binding IsPlaying, Converter={StaticResource InvBoolToVis}}"/>
+                                    <Path Data="{StaticResource Icon.Pause}" Fill="{DynamicResource Brush.OnAccent}" Stretch="Uniform" Visibility="{Binding IsPlaying, Converter={StaticResource BoolToVis}}"/>
+                                </Grid>
+                            </Button>
+                            <Button Style="{StaticResource IconButton}" Command="{Binding SkipForwardCommand}" ToolTip="{DynamicResource S.Fwd10}" AutomationProperties.Name="{DynamicResource S.Fwd10}">
+                                <Grid><Path Data="{StaticResource Icon.Forward}" Style="{StaticResource IconStroke}" Width="22" Height="22"/><TextBlock Text="10" FontSize="8" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/></Grid>
+                            </Button>
+                            <Button Style="{StaticResource IconButton}" Command="{Binding NextCommand}" ToolTip="{DynamicResource S.Next}" AutomationProperties.Name="{DynamicResource S.Next}">
+                                <Path Data="{StaticResource Icon.Next}" Style="{StaticResource IconFill}"/>
+                            </Button>
+                        </StackPanel>
+                        <Button Style="{StaticResource IconButton}" HorizontalAlignment="Right" Click="ExitPresentation_Click"
+                                ToolTip="{DynamicResource S.ExitPresentation}" AutomationProperties.Name="{DynamicResource S.ExitPresentation}">
+                            <Path Data="{StaticResource Icon.ExitPresent}" Style="{StaticResource IconStroke}"/>
+                        </Button>
+                    </Grid>
+                </StackPanel>
+            </Border>
         </Grid>
     </Grid>
 </Window>

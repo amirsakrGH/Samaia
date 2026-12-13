@@ -35,6 +35,7 @@ public partial class MainWindow : Window, IThemedWindow
         StateChanged += (_, _) => OnStateChanged();
         Loaded += (_, _) => { UpdateLayers(); UpdateGlowBrush(); UpdateLibraryLayout(); PlayLaunchAnimation(); };
         Body.Opacity = 0; // revealed by the launch animation
+        Closing += (_, _) => ExitPresentation(animate: false); // the saved window placement must be the normal one
     }
 
     bool StarsVisible => _vm.StarfieldEnabled && ThemeManager.Current != AppTheme.Light;
@@ -90,7 +91,14 @@ public partial class MainWindow : Window, IThemedWindow
             case nameof(MainViewModel.LibraryPinned) or nameof(MainViewModel.IsLibraryOpen):
                 UpdateLibraryLayout();
                 break;
+            case nameof(MainViewModel.HasLyrics):
+                if (InPresentation) UpdateStageLayout();
+                break;
+            case nameof(MainViewModel.Mode):
+                if (_vm.Mode != PlayerMode.Full && InPresentation) ExitPresentation();
+                break;
             case nameof(MainViewModel.IsPlaying):
+                if (InPresentation) ShowStageBar(); // paused keeps the controls up; playing starts the hide countdown
                 AnimatePlayGlyph(_vm.IsPlaying);
                 _loop.Refresh();
                 if (!GlowActive) ResetGlow();
@@ -339,9 +347,150 @@ public partial class MainWindow : Window, IThemedWindow
     /// <summary>Space toggles playback, Ctrl+F focuses search — except while typing in a text field.</summary>
     void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.F11 && Keyboard.Modifiers == ModifierKeys.None) { TogglePresentation(); e.Handled = true; return; }
+        if (InPresentation)
+        {
+            if (e.Key == Key.Escape) { ExitPresentation(); e.Handled = true; return; }
+            ShowStageBar();
+        }
         if (Keyboard.FocusedElement is TextBox) return;
         if (e.Key == Key.Space && Keyboard.Modifiers == ModifierKeys.None) { _vm.PlayPauseCommand.Execute(null); e.Handled = true; }
         else if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { SearchBox.Focus(); e.Handled = true; }
+    }
+
+    // ---------- presentation mode (F11) ----------
+
+    /// <summary>Full-screen presentation: its bounds must never be remembered as the window's normal placement.</summary>
+    public bool InPresentation => Stage.Visibility == Visibility.Visible;
+    WindowState _stageRestoreState;
+    Samaia.Core.Windowing.PixelRect _stageRestoreBounds;
+    readonly System.Windows.Threading.DispatcherTimer _stageIdle = new() { Interval = TimeSpan.FromSeconds(3) };
+    Point _lastStageMouse;
+    bool _stageBarShown;
+    ScrollViewer? _stageScroller;
+
+    void Presentation_Click(object sender, RoutedEventArgs e) => EnterPresentation();
+    void ExitPresentation_Click(object sender, RoutedEventArgs e) => ExitPresentation();
+    void TogglePresentation() { if (InPresentation) ExitPresentation(); else EnterPresentation(); }
+
+    void EnterPresentation()
+    {
+        if (InPresentation) return;
+        _vm.IsQueueOpen = false;
+        SettingsToggle.IsChecked = EqToggle.IsChecked = SleepToggle.IsChecked = false; // popups are separate windows
+        // Full screen = the whole monitor, taskbar included (maximized would stop at the work area).
+        _stageRestoreState = WindowState;
+        if (WindowState != WindowState.Normal) WindowState = WindowState.Normal;
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        _stageRestoreBounds = Samaia.Platform.Windows.Windowing.WindowBounds.Get(hwnd);
+        var monitor = Samaia.Core.Windowing.WindowPlacementCalculator.MonitorFor(_stageRestoreBounds, new Samaia.Platform.Windows.MultiMonitor.MonitorService().GetMonitors());
+        if (System.Windows.Shell.WindowChrome.GetWindowChrome(this) is { } chrome) { chrome.CaptionHeight = 0; chrome.ResizeBorderThickness = new Thickness(0); }
+        Samaia.Platform.Windows.Windowing.WindowBounds.Set(hwnd, monitor.Bounds);
+        Body.Visibility = Visibility.Collapsed;
+        Stage.Visibility = Visibility.Visible;
+        Animate(Stage, OpacityProperty, 1, Ms(280), from: 0);
+        _stageIdle.Tick -= StageIdle_Tick;
+        _stageIdle.Tick += StageIdle_Tick;
+        _stageBarShown = false;
+        ShowStageBar();
+        Stage.Focus();
+        Dispatcher.BeginInvoke(() => { UpdateStageLayout(); CenterStageLyric(instant: true); }, System.Windows.Threading.DispatcherPriority.Loaded);
+    }
+
+    void ExitPresentation() => ExitPresentation(animate: true);
+
+    void ExitPresentation(bool animate)
+    {
+        if (!InPresentation) return;
+        _stageIdle.Stop();
+        Stage.Cursor = null;
+        Stage.Visibility = Visibility.Collapsed;
+        Body.Visibility = Visibility.Visible;
+        if (System.Windows.Shell.WindowChrome.GetWindowChrome(this) is { } chrome) { chrome.CaptionHeight = 44; chrome.ResizeBorderThickness = new Thickness(6); }
+        Samaia.Platform.Windows.Windowing.WindowBounds.Set(new System.Windows.Interop.WindowInteropHelper(this).Handle, _stageRestoreBounds);
+        if (_stageRestoreState == WindowState.Maximized) WindowState = WindowState.Maximized;
+        if (animate) PlayEnterAnimation();
+    }
+
+    void Stage_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateStageLayout();
+
+    /// <summary>Cover beside the lyrics, or alone in the middle (and larger) when the track has none.</summary>
+    void UpdateStageLayout()
+    {
+        bool lyrics = _vm.HasLyrics;
+        StageLyricsColumn.Width = lyrics ? new GridLength(1.2, GridUnitType.Star) : new GridLength(0);
+        StageNow.Margin = lyrics ? new Thickness(0, 0, 24, 0) : new Thickness(0);
+        double width = Stage.ActualWidth - 112, height = Stage.ActualHeight - 176;
+        double side = Math.Clamp(Math.Min(height - 130, lyrics ? width / 2.2 - 24 : width), 180, 560);
+        StageCover.Width = StageCover.Height = side;
+        // Half a viewport of space before the first and after the last line lets every line reach the middle. It goes on the
+        // items inside the scroller: the theme applies ListBox.Padding outside it, which shrank the viewport to one line.
+        if (FindChild<ItemsPresenter>(StageLyrics) is { } items)
+        {
+            double pad = Math.Max(0, StageLyrics.ActualHeight / 2 - 30);
+            items.Margin = new Thickness(0, pad, 0, pad);
+        }
+    }
+
+    void Stage_MouseMove(object sender, MouseEventArgs e)
+    {
+        var p = e.GetPosition(Stage);
+        if (p == _lastStageMouse) return; // WPF repeats MouseMove when content changes under a still cursor
+        _lastStageMouse = p;
+        ShowStageBar();
+    }
+
+    void ShowStageBar()
+    {
+        Stage.Cursor = null;
+        if (!_stageBarShown)
+        {
+            _stageBarShown = true;
+            StageBar.IsHitTestVisible = true;
+            Animate(StageBar, OpacityProperty, 1, Ms(180));
+        }
+        _stageIdle.Stop();
+        _stageIdle.Start();
+    }
+
+    void StageIdle_Tick(object? sender, EventArgs e)
+    {
+        // Keep the controls while paused or under the mouse. Keyboard focus does not count (a clicked button keeps it);
+        // key presses show the bar again through Window_PreviewKeyDown.
+        if (!_vm.IsPlaying || StageBar.IsMouseOver) return;
+        _stageIdle.Stop();
+        if (StageBar.IsKeyboardFocusWithin) Stage.Focus();
+        _stageBarShown = false;
+        StageBar.IsHitTestVisible = false;
+        Animate(StageBar, OpacityProperty, 0, Ms(450));
+        Stage.Cursor = Cursors.None;
+    }
+
+    void StageLyrics_SelectionChanged(object sender, SelectionChangedEventArgs e) => CenterStageLyric(instant: false);
+
+    static readonly DependencyProperty StageScrollProperty = DependencyProperty.Register("StageScroll", typeof(double), typeof(MainWindow),
+        new PropertyMetadata(0.0, (d, e) => ((MainWindow)d)._stageScroller?.ScrollToVerticalOffset((double)e.NewValue)));
+
+    /// <summary>Glides the current lyric line to the vertical middle of the lyrics column.</summary>
+    void CenterStageLyric(bool instant)
+    {
+        if (!InPresentation || StageLyrics.SelectedIndex < 0) return;
+        _stageScroller ??= FindChild<ScrollViewer>(StageLyrics);
+        if (_stageScroller is null || StageLyrics.ItemContainerGenerator.ContainerFromIndex(StageLyrics.SelectedIndex) is not FrameworkElement item) return;
+        double y = item.TranslatePoint(new Point(0, 0), _stageScroller).Y;
+        double target = Math.Max(0, _stageScroller.VerticalOffset + y + item.ActualHeight / 2 - _stageScroller.ViewportHeight / 2);
+        Animate(this, StageScrollProperty, target, instant ? TimeSpan.Zero : Ms(450), from: _stageScroller.VerticalOffset);
+    }
+
+    static T? FindChild<T>(DependencyObject parent) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T t) return t;
+            if (FindChild<T>(child) is { } found) return found;
+        }
+        return null;
     }
 
     /// <summary>Brings the window forward when a second instance hands over files.</summary>
