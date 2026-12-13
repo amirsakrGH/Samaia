@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>سَمايا — مشغّل صوتيات عربي لويندوز</title>
+  <meta name="description" content="سَمايا مشغّل صوتيات عربي لويندوز يعمل دون إنترنت: مكتبة، استئناف تلقائي، كلمات متزامنة، وضع عرض، وتكرار مقاطع. مجاني للاستخدام غير التجاري.">
+  <meta name="theme-color" content="#0F1838">
+  <meta property="og:title" content="سَمايا — مشغّل صوتيات عربي لويندوز">
+  <meta property="og:description" content="يعمل دون إنترنت ودون تتبّع. حمّل أحدث إصدار مجانًا.">
+  <meta property="og:image" content="assets/icon.png">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/IBMPlexSansArabic-Bold.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+
+  <header class="top">
+    <a class="brand" href="#" aria-label="سَمايا، الصفحة الرئيسية">
+      <img src="assets/logo.svg" alt="" width="34" height="34">
+      <span>سَمايا</span>
+    </a>
+    <nav aria-label="روابط">
+      <a href="#features">المزايا</a>
+      <a href="#install">التشغيل</a>
+      <a href="#license">الرخصة</a>
+      <a class="gh" href="https://github.com/amirsakrGH/Samaia" rel="noopener">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.26-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.39.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>
+        <span>المصدر على GitHub</span>
+      </a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <canvas id="sky" aria-hidden="true"></canvas>
+
+      <div class="hero-copy">
+        <h1 id="hero-title" class="wordmark" aria-label="سَمايا">
+          <span class="wm" aria-hidden="true">سَمايا</span>
+        </h1>
+        <p class="lede">مشغّل صوتيات عربي لويندوز، للتلاوات والدروس والكتب الصوتية والموسيقى. يعمل دون إنترنت، ويتذكّر أين توقفت.</p>
+
+        <div class="cta">
+          <a id="download" class="download" data-download href="https://github.com/amirsakrGH/Samaia/releases/latest/download/Samaia-win-x64.zip">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>
+            <span>تحميل لويندوز</span>
+          </a>
+          <ul class="release" id="release" aria-live="polite">
+            <li>أحدث إصدار</li>
+            <li>ويندوز 10 و11، 64 بت</li>
+            <li>مجاني</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 3D model of the app's presentation mode; original artwork, public-domain verse (al-Mutanabbi). -->
+      <div class="stage-wrap" aria-hidden="true">
+        <div class="stage" id="stage">
+          <div class="plate"></div>
+          <div class="halo" id="halo"></div>
+          <div class="cover">
+            <svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#1A2560"/><stop offset=".62" stop-color="#5B4A9A"/><stop offset="1" stop-color="#E8A87C"/>
+                </linearGradient>
+              </defs>
+              <rect width="200" height="200" fill="url(#dusk)"/>
+              <circle cx="138" cy="58" r="20" fill="#F4F6FF"/>
+              <circle cx="147" cy="51" r="17" fill="#22306A"/>
+              <g fill="#F6CF72"><circle cx="40" cy="34" r="1.6"/><circle cx="76" cy="20" r="1.1"/><circle cx="98" cy="62" r="1.3"/><circle cx="24" cy="80" r="1"/><circle cx="176" cy="96" r="1.2"/></g>
+              <path d="M0 150 Q50 122 100 146 T200 136 V200 H0Z" fill="#2A2463"/>
+              <path d="M0 170 Q60 150 120 168 T200 162 V200 H0Z" fill="#141C46"/>
+            </svg>
+          </div>
+          <div class="now">
+            <strong>على قدر أهل العزم</strong>
+            <span>المتنبي، إلقاء</span>
+          </div>
+          <div class="lyrics">
+            <ol id="lines">
+              <li>عَلى قَدرِ أَهلِ العَزمِ تَأتي العَزائِمُ</li>
+              <li>وَتَأتي عَلى قَدرِ الكِرامِ المَكارِمُ</li>
+              <li>وَتَعظُمُ في عَينِ الصَغيرِ صِغارُها</li>
+              <li>وَتَصغُرُ في عَينِ العَظيمِ العَظائِمُ</li>
+              <li>يُكَلِّفُ سَيفُ الدَولَةِ الجَيشَ هَمَّهُ</li>
+              <li>وَقَد عَجَزَت عَنهُ الجُيوشُ الخَضارِمُ</li>
+            </ol>
+          </div>
+          <div class="bar">
+            <span class="t">1:24</span>
+            <span class="track"><i id="progress"></i></span>
+            <span class="t">3:10</span>
+            <span class="play"><svg viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="features" aria-labelledby="features-title">
+      <h2 id="features-title">صُنع للاستماع الطويل</h2>
+      <ul class="feature-list">
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3 2M21 12a9 9 0 1 1-3-6.7M21 4v4h-4"/></svg>
+          <h3>يكمل من حيث توقفت</h3>
+          <p>الدروس والكتب الصوتية والتلاوات الطويلة تُستأنف تلقائيًا، حتى لو نقلت الملف أو غيّرت اسمه.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7M17 15l3 3-3 3"/></svg>
+          <h3>كلمات متزامنة ووضع عرض</h3>
+          <p>اضغط F11: غلاف كبير والسطر الحالي في منتصف الشاشة، والأزرار تختفي حتى تحرّك الفأرة.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 5v14M5 12h14M9 9l-4 3 4 3M15 9l4 3-4 3"/></svg>
+          <h3>تكرار مقطع وسرعة مريحة</h3>
+          <p>كرّر جزءًا من A إلى B للحفظ والمراجعة، وغيّر السرعة من 0.5× إلى 2.5× دون أن يتغيّر الصوت.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v4H4zM14 15h6v4h-6z"/></svg>
+          <h3>مكتبة تفهم العربية</h3>
+          <p>البحث يتجاهل التشكيل والهمزات، فتجد «الفاتحة» سواء كتبتها بتشكيل أو دونه.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/></svg>
+          <h3>لا إنترنت ولا تتبّع</h3>
+          <p>لا يتصل البرنامج بأي خادم. مكتبتك وسجلّك وإعداداتك تبقى على جهازك فقط.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15h4l2-6 3 12 3-9 2 3h4"/></svg>
+          <h3>معادل ومؤقت نوم</h3>
+          <p>معادل بعشرة نطاقات، وتوحيد مستوى الصوت بين الملفات، ومؤقت يوقف التشغيل بعد مدة أو آخر المقطع.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM13 11h6v5h-6z"/></svg>
+          <h3>مشغّل مصغّر وجزيرة عائمة</h3>
+          <p>صغّره إلى بطاقة فوق نوافذك، أو إلى شريط عائم، وتحكّم من أزرار الوسائط في لوحة المفاتيح.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+          <h3>أربعة مظاهر</h3>
+          <p>داكن وفاتح وزجاجي، ومظهر «السكون والقُرّاء» بزخرفة هادئة للتلاوة.</p>
+        </li>
+      </ul>
+      <p class="formats">يشغّل MP3 وFLAC وWAV وOGG وOpus وM4A وAAC وWMA.</p>
+    </section>
+
+    <section id="install" class="install" aria-labelledby="install-title">
+      <h2 id="install-title">التشغيل في دقيقة</h2>
+      <ol class="steps">
+        <li><h3>حمّل الملف المضغوط</h3><p>من زر التحميل أعلاه، أو من صفحة <a href="https://github.com/amirsakrGH/Samaia/releases/latest" rel="noopener">الإصدارات</a>.</p></li>
+        <li><h3>فكّ الضغط في أي مجلد</h3><p>لا يحتاج تثبيتًا ولا صلاحيات مدير، ويمكنك نقله لاحقًا كما هو.</p></li>
+        <li><h3>شغّل Samaia.exe</h3><p>إن ظهر تحذير SmartScreen فلأن البرنامج غير موقّع رقميًا: اختر «مزيد من المعلومات» ثم «تشغيل على أي حال».</p></li>
+      </ol>
+    </section>
+
+    <section id="license" class="license" aria-labelledby="license-title">
+      <h2 id="license-title">حرّ للمشاركة والتعديل</h2>
+      <div class="license-grid">
+        <div>
+          <h3>مسموح</h3>
+          <p>نسخ البرنامج ومشاركته، وتعديل الكود ونشر نسختك.</p>
+        </div>
+        <div>
+          <h3>بشرط</h3>
+          <p>ألّا يُباع أو يُستخدم تجاريًا، وأن تذكر أن نسختك معدّلة مع رابط المشروع الأصلي.</p>
+        </div>
+      </div>
+      <p class="license-link">الرخصة: <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.ar" rel="noopener license">المشاع الإبداعي، نسب المُصنَّف، غير تجاري 4.0</a>. صيغة التنويه في <a href="https://github.com/amirsakrGH/Samaia/blob/main/NOTICE.md" rel="noopener">NOTICE.md</a>.</p>
+    </section>
+
+    <section class="again" aria-labelledby="again-title">
+      <img src="assets/logo.svg" alt="" width="72" height="72">
+      <h2 id="again-title">استمع بهدوء، دون إنترنت</h2>
+      <a class="download" data-download href="https://github.com/amirsakrGH/Samaia/releases/latest/download/Samaia-win-x64.zip">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>
+        <span>تحميل لويندوز</span>
+      </a>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <img src="assets/logo.svg" alt="" width="22" height="22">
+    <span>سَمايا</span>
+    <a href="https://github.com/amirsakrGH/Samaia" rel="noopener">المستودع</a>
+    <a href="https://github.com/amirsakrGH/Samaia/releases" rel="noopener">كل الإصدارات</a>
+    <a href="https://github.com/amirsakrGH/Samaia/issues" rel="noopener">أبلغ عن مشكلة</a>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>

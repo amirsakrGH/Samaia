@@ -27,5 +27,4 @@ Fonts live in `src/Samaia.App/Assets/Fonts/` next to their OFL license file; the
 ## LGPL compliance
 
 Samaia uses the LGPL libraries unmodified and as separate dynamically loaded assemblies. Users may replace
-`SoundTouch.Net.dll` or `TagLibSharp.dll` with compatible builds. The full LGPL-2.1 text is at
-https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt and will be included in the release package.
+`SoundTouch.Net.dll` or `TagLibSharp.dll` with compatible builds. The full LGPL-2.1 text is in `licenses/LGPL-2.1.txt` (also in the release package).
