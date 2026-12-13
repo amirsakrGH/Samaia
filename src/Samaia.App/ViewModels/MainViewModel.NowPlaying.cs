@@ -18,6 +18,8 @@ public sealed partial class MainViewModel
 
     [ObservableProperty] string _nowTitle = "";
     [ObservableProperty] string? _nowArtist;
+    /// <summary>Path of the current track (null when nothing is loaded); marks the playing library row.</summary>
+    [ObservableProperty] string? _nowPath;
     [ObservableProperty] string? _nowAlbum;
     [ObservableProperty] ImageSource? _artwork;
     /// <summary>Encoded bytes behind <see cref="Artwork"/> (null when there is none); set before Artwork changes.</summary>
@@ -29,6 +31,7 @@ public sealed partial class MainViewModel
     void OnCurrentChanged()
     {
         var path = Player.CurrentPath;
+        NowPath = path;
         DurationSeconds = Player.CurrentDuration.TotalSeconds;
         SyncLoopState();
         RefreshQueue();

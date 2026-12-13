@@ -33,7 +33,7 @@ public partial class MainWindow : Window, IThemedWindow
         ThemeManager.Changed += (_, _) => { UpdateLayers(); UpdateGlowBrush(); };
         SourceInitialized += (_, _) => ThemeManager.ApplyToWindow(this);
         StateChanged += (_, _) => OnStateChanged();
-        Loaded += (_, _) => { UpdateLayers(); UpdateGlowBrush(); PlayLaunchAnimation(); };
+        Loaded += (_, _) => { UpdateLayers(); UpdateGlowBrush(); UpdateLibraryLayout(); PlayLaunchAnimation(); };
         Body.Opacity = 0; // revealed by the launch animation
     }
 
@@ -86,6 +86,9 @@ public partial class MainWindow : Window, IThemedWindow
             case nameof(MainViewModel.StarfieldEnabled) or nameof(MainViewModel.CoverBlendEnabled) or nameof(MainViewModel.AmbientGlowEnabled)
                 or nameof(MainViewModel.ReduceMotion) or nameof(MainViewModel.LowPowerRendering) or nameof(MainViewModel.Artwork):
                 UpdateLayers();
+                break;
+            case nameof(MainViewModel.LibraryPinned) or nameof(MainViewModel.IsLibraryOpen):
+                UpdateLibraryLayout();
                 break;
             case nameof(MainViewModel.IsPlaying):
                 AnimatePlayGlyph(_vm.IsPlaying);
@@ -284,6 +287,49 @@ public partial class MainWindow : Window, IThemedWindow
     void SeekSlider_DragCompleted(object sender, DragCompletedEventArgs e) => _vm.CommitSeek();
 
     void SpeedText_Reset(object sender, MouseButtonEventArgs e) => _vm.Speed = 1.0;
+
+    GridLength _nowWidth = new(370);
+
+    /// <summary>Pinned/open: library beside now-playing (as designed). Otherwise now-playing takes the middle with a larger cover.</summary>
+    void UpdateLibraryLayout()
+    {
+        bool show = _vm.LibraryPinned || _vm.IsLibraryOpen;
+        if (show == (LibraryCard.Visibility == Visibility.Visible)) return;
+        LibraryCard.Visibility = LibrarySplitter.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        if (show)
+        {
+            LibraryColumn.MinWidth = 440;
+            LibraryColumn.Width = new GridLength(1, GridUnitType.Star);
+            SplitterColumn.Width = new GridLength(12);
+            NowColumn.Width = _nowWidth;
+            NowColumn.MinWidth = 280;
+            NowPanel.MaxWidth = double.PositiveInfinity;
+            CoverBox.LayoutTransform = Transform.Identity;
+        }
+        else
+        {
+            _nowWidth = NowColumn.Width; // keeps a width the user dragged with the splitter
+            LibraryColumn.MinWidth = 0;
+            LibraryColumn.Width = new GridLength(0);
+            SplitterColumn.Width = new GridLength(0);
+            NowColumn.MinWidth = 0;
+            NowColumn.Width = new GridLength(1, GridUnitType.Star);
+            NowPanel.MaxWidth = 520;
+            CoverBox.LayoutTransform = new ScaleTransform(1.35, 1.35);
+        }
+    }
+
+    /// <summary>Below this transport width the side groups no longer fit: tool buttons drop their labels (tooltips stay).</summary>
+    const double CompactTransportWidth = 1300;
+
+    void TransportCard_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        bool compact = e.NewSize.Width < CompactTransportWidth;
+        var label = compact ? Visibility.Collapsed : Visibility.Visible;
+        BookmarkLabel.Visibility = EqLabel.Visibility = SleepLabel.Visibility = SpeedLabel.Visibility = label;
+        SpeedSlider.Width = compact ? 70 : 90;
+        VolumeSlider.Width = compact ? 80 : 100;
+    }
 
     async void Window_Drop(object sender, DragEventArgs e)
     {

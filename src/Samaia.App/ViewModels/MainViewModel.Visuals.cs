@@ -47,6 +47,9 @@ public sealed partial class MainViewModel
     [ObservableProperty] int _pillCollapseDelayMs = 600;
     [ObservableProperty] bool _lyricsOverlayEnabled;
     [ObservableProperty] bool _minimizeToTray;
+    [ObservableProperty] bool _libraryPinned = true;
+    /// <summary>Library opened on demand while it is not pinned (not persisted).</summary>
+    [ObservableProperty] bool _isLibraryOpen;
     [ObservableProperty] PlayerMode _mode = PlayerMode.Full;
     [ObservableProperty] bool _isGhost;
     [ObservableProperty] bool _isQueueOpen;
@@ -80,6 +83,7 @@ public sealed partial class MainViewModel
         PillCollapseDelayMs = _settings.PillCollapseDelayMs;
         LyricsOverlayEnabled = _settings.LyricsOverlayEnabled;
         MinimizeToTray = _settings.MinimizeToTray;
+        LibraryPinned = _settings.LibraryPinned;
         HotkeyRows.Clear();
         var defaults = AppSettings.DefaultHotkeys();
         foreach (var action in Enum.GetValues<HotkeyAction>())
@@ -120,6 +124,7 @@ public sealed partial class MainViewModel
     partial void OnPillCollapseDelayMsChanged(int value) { if (!_syncing) UpdateSettings(s => s with { PillCollapseDelayMs = Math.Clamp(value, 0, 5000) }); }
     partial void OnLyricsOverlayEnabledChanged(bool value) { if (!_syncing) UpdateSettings(s => s with { LyricsOverlayEnabled = value }); }
     partial void OnMinimizeToTrayChanged(bool value) { if (!_syncing) UpdateSettings(s => s with { MinimizeToTray = value }); }
+    partial void OnLibraryPinnedChanged(bool value) { IsLibraryOpen = false; if (!_syncing) UpdateSettings(s => s with { LibraryPinned = value }); }
 
     // ---- floating modes ----
 
@@ -128,6 +133,7 @@ public sealed partial class MainViewModel
     [RelayCommand] void ShowPill() => Mode = PlayerMode.Pill;
     [RelayCommand] void CycleMode() => Mode = Mode switch { PlayerMode.Full => PlayerMode.Mini, PlayerMode.Mini => PlayerMode.Pill, _ => PlayerMode.Full };
     [RelayCommand] void ToggleQueue() => IsQueueOpen = !IsQueueOpen;
+    [RelayCommand] void ToggleLibrary() { if (!LibraryPinned) IsLibraryOpen = !IsLibraryOpen; }
 
     /// <summary>Closing a floating player returns to the full player, minimized, so playback and the taskbar entry remain.</summary>
     public event EventHandler? FloatingClosed;

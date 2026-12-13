@@ -9,6 +9,7 @@
     <SolidColorBrush x:Key="Brush.Border" Color="#40FFFFFF"/>
     <SolidColorBrush x:Key="Brush.Accent" Color="#FF9DBBFF"/>
     <SolidColorBrush x:Key="Brush.AccentSoft" Color="#339DBBFF"/>
+    <SolidColorBrush x:Key="Brush.RowHover" Color="#18FFFFFF"/>
     <SolidColorBrush x:Key="Brush.OnAccent" Color="#FF0A0F1E"/>
     <SolidColorBrush x:Key="Brush.Text" Color="#FFF2F5FF"/>
     <SolidColorBrush x:Key="Brush.Muted" Color="#FFB4BDD3"/>

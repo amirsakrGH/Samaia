@@ -26,6 +26,15 @@ public sealed class TextFlowDirection : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
 }
 
+/// <summary>True when two paths name the same file (the library row that is playing).</summary>
+public sealed class SamePath : IMultiValueConverter
+{
+    public static SamePath Instance { get; } = new();
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture) =>
+        values is [string a, string b] && string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
 public sealed class NotNullToVisibility : IValueConverter
 {
     public static NotNullToVisibility Instance { get; } = new();

@@ -23,6 +23,10 @@
     <Geometry x:Key="Icon.Volume">M 4,9.5 H 7.5 L 12,5.5 V 18.5 L 7.5,14.5 H 4 Z M 15,9 A 4,4 0 0 1 15,15 M 17.5,6.5 A 7.5,7.5 0 0 1 17.5,17.5</Geometry>
     <Geometry x:Key="Icon.Mute">M 4,9.5 H 7.5 L 12,5.5 V 18.5 L 7.5,14.5 H 4 Z M 15.5,9.5 L 20.5,14.5 M 20.5,9.5 L 15.5,14.5</Geometry>
     <Geometry x:Key="Icon.Settings">M 12,8.5 A 3.5,3.5 0 1 1 11.99,8.5 Z M 12,2.5 V 5 M 12,19 V 21.5 M 2.5,12 H 5 M 19,12 H 21.5 M 5.3,5.3 L 7,7 M 17,17 L 18.7,18.7 M 5.3,18.7 L 7,17 M 17,7 L 18.7,5.3</Geometry>
+    <Geometry x:Key="Icon.Bookmark">M 7,3.5 H 17 V 20.5 L 12,16.5 L 7,20.5 Z</Geometry>
+    <Geometry x:Key="Icon.Equalizer">M 6,4 V 20 M 12,4 V 20 M 18,4 V 20 M 3.5,14 H 8.5 M 9.5,8 H 14.5 M 15.5,16 H 20.5</Geometry>
+    <Geometry x:Key="Icon.Sleep">M 19.5,14.5 A 8,8 0 1 1 9.5,4.5 A 6.5,6.5 0 0 0 19.5,14.5 Z</Geometry>
+    <Geometry x:Key="Icon.Library">M 5,4 V 20 M 9.5,4 V 20 M 14,5 L 19,19.5</Geometry>
     <Geometry x:Key="Icon.Lyrics">M 4,6 H 20 M 4,10.5 H 16 M 4,15 H 20 M 4,19.5 H 13</Geometry>
 
     <Style x:Key="IconStroke" TargetType="Path">

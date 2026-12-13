@@ -53,6 +53,7 @@
         <KeyBinding Key="O" Modifiers="Ctrl" Command="{Binding OpenFilesCommand}"/>
         <KeyBinding Key="B" Modifiers="Ctrl" Command="{Binding AddBookmarkCommand}"/>
         <KeyBinding Key="Q" Modifiers="Ctrl" Command="{Binding ToggleQueueCommand}"/>
+        <KeyBinding Key="L" Modifiers="Ctrl" Command="{Binding ToggleLibraryCommand}"/>
         <KeyBinding Key="M" Modifiers="Ctrl" Command="{Binding ShowMiniCommand}"/>
     </Window.InputBindings>
 
@@ -108,6 +109,10 @@
                     </Button>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                    <ToggleButton Style="{StaticResource IconToggle}" IsChecked="{Binding IsLibraryOpen}" ToolTip="{DynamicResource S.TabLibrary}" AutomationProperties.Name="{DynamicResource S.TabLibrary}"
+                                  Visibility="{Binding LibraryPinned, Converter={StaticResource InvBoolToVis}}">
+                        <Path Data="{StaticResource Icon.Library}" Style="{StaticResource IconStroke}"/>
+                    </ToggleButton>
                     <Button Style="{StaticResource IconButton}" Command="{Binding ShowMiniCommand}" ToolTip="{DynamicResource S.MiniPlayer}" AutomationProperties.Name="{DynamicResource S.MiniPlayer}">
                         <Path Data="{StaticResource Icon.Mini}" Style="{StaticResource IconStroke}"/>
                     </Button>
@@ -193,6 +198,8 @@
                                     </DockPanel>
                                     <TextBlock Text="{Binding BackdropInfo}" Foreground="{DynamicResource Brush.Muted}" FontSize="12" Margin="0,2,0,6"/>
                                     <CheckBox Content="{DynamicResource S.Starfield}" IsChecked="{Binding StarfieldEnabled}"/>
+                                    <CheckBox Content="{DynamicResource S.PinLibrary}" IsChecked="{Binding LibraryPinned}"/>
+                                    <TextBlock Text="{DynamicResource S.PinLibraryHint}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource Brush.Muted}" Margin="26,0,0,6"/>
                                     <CheckBox Content="{DynamicResource S.CoverBlend}" IsChecked="{Binding CoverBlendEnabled}"/>
                                     <CheckBox Content="{DynamicResource S.AmbientGlow}" IsChecked="{Binding AmbientGlowEnabled}"/>
                                     <CheckBox Content="{DynamicResource S.LowPower}" IsChecked="{Binding LowPowerRendering}"/>
@@ -253,9 +260,9 @@
             <!-- Main area -->
             <Grid Grid.Row="1" Margin="12,4,12,0">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" MinWidth="440"/>
-                    <ColumnDefinition Width="12"/>
-                    <ColumnDefinition Width="370" MinWidth="280"/>
+                    <ColumnDefinition x:Name="LibraryColumn" Width="*" MinWidth="440"/>
+                    <ColumnDefinition x:Name="SplitterColumn" Width="12"/>
+                    <ColumnDefinition x:Name="NowColumn" Width="370" MinWidth="280"/>
                 </Grid.ColumnDefinitions>
 
                 <Border Grid.Column="0" Style="{StaticResource Card}" x:Name="LibraryCard">
@@ -293,8 +300,20 @@
                                         </ContextMenu>
                                     </ListView.ContextMenu>
                                     <ListView.ItemContainerStyle>
-                                        <Style TargetType="ListViewItem">
+                                        <Style TargetType="ListViewItem" BasedOn="{StaticResource TrackRow}">
                                             <Style.Triggers>
+                                                <DataTrigger Value="True">
+                                                    <DataTrigger.Binding>
+                                                        <MultiBinding Converter="{x:Static local:SamePath.Instance}">
+                                                            <Binding Path="Path"/>
+                                                            <Binding Path="DataContext.NowPath" RelativeSource="{RelativeSource AncestorType=ListView}"/>
+                                                        </MultiBinding>
+                                                    </DataTrigger.Binding>
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}"/>
+                                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                    <Setter Property="AutomationProperties.ItemStatus" Value="{DynamicResource S.NowPlaying}"/>
+                                                </DataTrigger>
                                                 <DataTrigger Binding="{Binding IsAvailable}" Value="False">
                                                     <Setter Property="Opacity" Value="0.45"/>
                                                 </DataTrigger>
@@ -303,9 +322,21 @@
                                     </ListView.ItemContainerStyle>
                                     <ListView.View>
                                         <GridView>
-                                            <GridViewColumn Header="{DynamicResource S.ColTitle}" Width="300" DisplayMemberBinding="{Binding Title}"/>
-                                            <GridViewColumn Header="{DynamicResource S.ColArtist}" Width="170" DisplayMemberBinding="{Binding Artist}"/>
-                                            <GridViewColumn Header="{DynamicResource S.ColAlbum}" Width="160" DisplayMemberBinding="{Binding Album}"/>
+                                            <GridViewColumn Header="{DynamicResource S.ColTitle}" Width="300">
+                                                <GridViewColumn.CellTemplate>
+                                                    <DataTemplate><TextBlock Text="{Binding Title}" FlowDirection="{Binding Title, Converter={x:Static local:TextFlowDirection.Instance}}" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis"/></DataTemplate>
+                                                </GridViewColumn.CellTemplate>
+                                            </GridViewColumn>
+                                            <GridViewColumn Header="{DynamicResource S.ColArtist}" Width="170">
+                                                <GridViewColumn.CellTemplate>
+                                                    <DataTemplate><TextBlock Text="{Binding Artist}" FlowDirection="{Binding Artist, Converter={x:Static local:TextFlowDirection.Instance}}" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis"/></DataTemplate>
+                                                </GridViewColumn.CellTemplate>
+                                            </GridViewColumn>
+                                            <GridViewColumn Header="{DynamicResource S.ColAlbum}" Width="160">
+                                                <GridViewColumn.CellTemplate>
+                                                    <DataTemplate><TextBlock Text="{Binding Album}" FlowDirection="{Binding Album, Converter={x:Static local:TextFlowDirection.Instance}}" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis"/></DataTemplate>
+                                                </GridViewColumn.CellTemplate>
+                                            </GridViewColumn>
                                             <GridViewColumn Header="{DynamicResource S.ColDuration}" Width="80">
                                                 <GridViewColumn.CellTemplate>
                                                     <DataTemplate><TextBlock Text="{Binding Duration, Converter={StaticResource Duration}}" FlowDirection="LeftToRight"/></DataTemplate>
@@ -383,12 +414,12 @@
                     </TabControl>
                 </Border>
 
-                <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent"/>
+                <GridSplitter x:Name="LibrarySplitter" Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent"/>
 
                 <!-- Now playing -->
                 <DockPanel Grid.Column="2" x:Name="NowPanel">
                     <DockPanel.RenderTransform><TranslateTransform x:Name="NowShift"/></DockPanel.RenderTransform>
-                    <Grid DockPanel.Dock="Top" Height="250" Margin="0,4,0,6">
+                    <Grid x:Name="CoverBox" DockPanel.Dock="Top" Height="250" Margin="0,4,0,6">
                         <!-- audio-reactive halo (spec 6.5): opacity/scale only, driven by a smoothed RMS sample -->
                         <Ellipse x:Name="GlowHalo" Width="310" Height="310" Opacity="0" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
                             <Ellipse.RenderTransform><ScaleTransform x:Name="GlowScale"/></Ellipse.RenderTransform>
@@ -489,7 +520,7 @@
             </Border>
 
             <!-- Transport -->
-            <Border Grid.Row="3" x:Name="TransportCard" Style="{StaticResource Card}" Margin="12,10,12,12" Padding="14,8">
+            <Border Grid.Row="3" x:Name="TransportCard" Style="{StaticResource Card}" Margin="12,10,12,12" Padding="14,8" SizeChanged="TransportCard_SizeChanged">
                 <Border.RenderTransform><TranslateTransform x:Name="TransportShift"/></Border.RenderTransform>
                 <StackPanel>
                     <DockPanel FlowDirection="LeftToRight">
@@ -513,8 +544,8 @@
                         </Grid.ColumnDefinitions>
                         <!-- tools (start side) -->
                         <WrapPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock Text="{DynamicResource S.Speed}" VerticalAlignment="Center" Margin="2,0,4,0"/>
-                            <Slider Width="90" Minimum="0.5" Maximum="2.5" TickFrequency="0.05" IsSnapToTickEnabled="True" VerticalAlignment="Center"
+                            <TextBlock x:Name="SpeedLabel" Text="{DynamicResource S.Speed}" VerticalAlignment="Center" Margin="2,0,4,0"/>
+                            <Slider x:Name="SpeedSlider" Width="90" ToolTip="{DynamicResource S.Speed}" Minimum="0.5" Maximum="2.5" TickFrequency="0.05" IsSnapToTickEnabled="True" VerticalAlignment="Center"
                                     Value="{Binding Speed, Delay=250}" SmallChange="0.05" LargeChange="0.25" AutomationProperties.Name="{DynamicResource S.Speed}"/>
                             <TextBlock Text="{Binding Speed, StringFormat={}{0:0.00}×}" VerticalAlignment="Center" Width="44" FlowDirection="LeftToRight" Margin="4,0"
                                        MouseLeftButtonUp="SpeedText_Reset" ToolTip="1.00×"/>
@@ -554,16 +585,31 @@
                         </StackPanel>
                         <!-- end side: bookmark, EQ, sleep, queue, volume -->
                         <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                            <Button Content="{DynamicResource S.Bookmark}" Command="{Binding AddBookmarkCommand}" Padding="8,4"/>
-                            <ToggleButton x:Name="EqToggle" Content="{DynamicResource S.Equalizer}" Padding="8,4"/>
-                            <ToggleButton x:Name="SleepToggle" Content="{DynamicResource S.Sleep}" Padding="8,4"/>
+                            <Button Command="{Binding AddBookmarkCommand}" Padding="8,4" ToolTip="{DynamicResource S.Bookmark}" AutomationProperties.Name="{DynamicResource S.Bookmark}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource Icon.Bookmark}" Style="{StaticResource IconStroke}" Width="15" Height="15"/>
+                                    <TextBlock x:Name="BookmarkLabel" Text="{DynamicResource S.Bookmark}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <ToggleButton x:Name="EqToggle" Padding="8,4" ToolTip="{DynamicResource S.Equalizer}" AutomationProperties.Name="{DynamicResource S.Equalizer}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource Icon.Equalizer}" Style="{StaticResource IconStroke}" Width="15" Height="15"/>
+                                    <TextBlock x:Name="EqLabel" Text="{DynamicResource S.Equalizer}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </ToggleButton>
+                            <ToggleButton x:Name="SleepToggle" Padding="8,4" ToolTip="{DynamicResource S.Sleep}" AutomationProperties.Name="{DynamicResource S.Sleep}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource Icon.Sleep}" Style="{StaticResource IconStroke}" Width="15" Height="15"/>
+                                    <TextBlock x:Name="SleepLabel" Text="{DynamicResource S.Sleep}" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </ToggleButton>
                             <ToggleButton Style="{StaticResource IconToggle}" IsChecked="{Binding IsQueueOpen}" ToolTip="{DynamicResource S.Queue}" AutomationProperties.Name="{DynamicResource S.Queue}">
                                 <Path Data="{StaticResource Icon.Queue}" Style="{StaticResource IconStroke}"/>
                             </ToggleButton>
                             <ToggleButton Style="{StaticResource IconToggle}" IsChecked="{Binding IsMuted}" ToolTip="{DynamicResource S.Mute}" AutomationProperties.Name="{DynamicResource S.Mute}">
                                 <Path Data="{StaticResource Icon.Volume}" Style="{StaticResource IconStroke}"/>
                             </ToggleButton>
-                            <Slider Width="100" Minimum="0" Maximum="1" Value="{Binding Volume}" VerticalAlignment="Center" SmallChange="0.05" LargeChange="0.1"
+                            <Slider x:Name="VolumeSlider" Width="100" Minimum="0" Maximum="1" Value="{Binding Volume}" VerticalAlignment="Center" SmallChange="0.05" LargeChange="0.1"
                                     AutomationProperties.Name="{DynamicResource S.Volume}"/>
                         </StackPanel>
                     </Grid>
