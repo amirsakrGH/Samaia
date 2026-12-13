@@ -36,8 +36,13 @@ public sealed partial class MainViewModel
     public bool IsInstalledCopy { get; } = File.Exists(Path.Combine(AppContext.BaseDirectory, "unins000.exe"));
     static Version CurrentVersion => typeof(MainViewModel).Assembly.GetName().Version ?? new Version(0, 0, 0);
 
+    static string UpdateFolder => Path.Combine(Path.GetTempPath(), "Samaia-update");
+
     void StartUpdateChecks()
     {
+        // The installer of the last update (if any) has finished by now: don't leave ~50 MB behind in %TEMP%.
+        try { if (Directory.Exists(UpdateFolder)) Directory.Delete(UpdateFolder, recursive: true); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Debug(e, "Old update download not removed"); }
         _syncing = true;
         CheckForUpdates = _settings.CheckForUpdates;
         _syncing = false;
@@ -92,7 +97,7 @@ public sealed partial class MainViewModel
         IsUpdating = true;
         UpdateFailed = false;
         UpdatePercent = "0%";
-        string path = Path.Combine(Path.GetTempPath(), "Samaia-update", $"Samaia-Setup-{release.Version.ToString(3)}.exe");
+        string path = Path.Combine(UpdateFolder, $"Samaia-Setup-{release.Version.ToString(3)}.exe");
         try
         {
             var progress = new Progress<double>(p => UpdatePercent = $"{(int)(p * 100)}%");
